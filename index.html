@@ -89,11 +89,12 @@
           </svg>
         </button>
 
-        <button type="button" onclick="openMemberModal()" aria-label="會員中心" class="w-9 h-9 rounded-full hover:bg-brand-cream flex items-center justify-center transition relative">
+        <button type="button" onclick="openMemberModal()" aria-label="會員中心" class="h-9 px-2 rounded-full hover:bg-brand-cream flex items-center gap-1 transition relative">
           <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21a8 8 0 0 0-16 0" />
             <circle cx="12" cy="8" r="4" />
           </svg>
+          <span id="header-member-badge" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-50 text-brand-forest border border-emerald-200 text-[10px] font-bold max-w-[84px] truncate"></span>
         </button>
 
         <button type="button" onclick="openCartDrawer()" aria-label="開啟詢價單" class="relative h-9 px-2 rounded-full hover:bg-brand-cream flex items-center gap-1 transition">
@@ -295,7 +296,7 @@
     </div>
   </div>
 
-  <!-- 禾禾園 LINE 線上業務客服視窗（正式版） -->
+  <!-- 禾禾園 LINE 線上業務客服視窗 -->
   <div id="line-test-chat-modal" class="fixed bottom-24 right-3 sm:right-5 z-50 hidden w-[92vw] max-w-sm rounded-2xl overflow-hidden shadow-2xl border border-[#dce3dc] bg-[#8CABD9] flex flex-col">
     <div class="bg-[#273248] text-white px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
@@ -424,26 +425,70 @@
     </aside>
   </div>
 
-  <!-- 會員註冊彈窗 -->
+  <!-- 會員登入與註冊彈窗 -->
   <div id="member-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
     <div onclick="closeMemberModal()" class="fixed inset-0 bg-black/45"></div>
-    <form onsubmit="submitMemberRegistration(event)" class="relative z-10 bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-brand-border space-y-3 text-xs">
+    <div class="relative z-10 bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-brand-border space-y-4 text-xs">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-brand-ink">B2B 餐飲客戶會員註冊</h3>
+        <div>
+          <h3 class="text-base font-bold text-brand-ink">B2B 餐飲客戶會員中心</h3>
+          <p class="text-[11px] text-neutral-500">登入或註冊後可自動帶入店家與配送資料</p>
+        </div>
         <button type="button" onclick="closeMemberModal()" class="w-8 h-8 rounded-full hover:bg-brand-cream text-neutral-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <input id="mem-company" required type="text" placeholder="餐廳／公司名稱 *" class="w-full px-3 py-2 rounded-xl border border-brand-border" />
-      <div class="grid grid-cols-2 gap-2">
-        <input id="mem-name" required type="text" placeholder="聯絡人姓名 *" class="px-3 py-2 rounded-xl border border-brand-border" />
-        <input id="mem-phone" required type="text" placeholder="聯絡電話 *" class="px-3 py-2 rounded-xl border border-brand-border" />
+
+      <!-- 已登入會員卡片 -->
+      <div id="member-logged-in-panel" class="hidden space-y-3">
+        <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-full bg-brand-forest text-white text-[10px] font-bold">已登入會員</span>
+            <span id="mem-view-id" class="text-[10px] font-mono text-neutral-500"></span>
+          </div>
+          <div id="mem-view-company" class="text-sm font-bold text-brand-ink"></div>
+          <div id="mem-view-contact" class="text-neutral-700"></div>
+          <div id="mem-view-address" class="text-[11px] text-neutral-500"></div>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="applyMemberToInquiryForm(); closeMemberModal(); openCartDrawer();" class="flex-1 py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold transition">帶入詢價單</button>
+          <button type="button" onclick="logoutMemberSession()" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold transition">登出會員</button>
+        </div>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <input id="mem-taxid" type="text" placeholder="統一編號（選填）" class="px-3 py-2 rounded-xl border border-brand-border" />
-        <input id="mem-email" type="email" placeholder="Email（選填）" class="px-3 py-2 rounded-xl border border-brand-border" />
+
+      <!-- 未登入：登入 / 註冊分頁切換 -->
+      <div id="member-auth-panel" class="space-y-3">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-brand-cream border border-brand-border font-bold">
+          <button id="mem-tab-login" type="button" onclick="switchMemberAuthTab('login')" class="py-2 rounded-lg bg-brand-forest text-white transition">會員登入</button>
+          <button id="mem-tab-register" type="button" onclick="switchMemberAuthTab('register')" class="py-2 rounded-lg text-neutral-700 hover:bg-white transition">註冊會員</button>
+        </div>
+
+        <form id="member-login-form" onsubmit="submitMemberLogin(event)" class="space-y-2.5">
+          <div>
+            <label class="block font-bold text-neutral-700 mb-1">聯絡電話或 Email *</label>
+            <input id="mem-login-account" required type="text" placeholder="請輸入註冊時的電話或信箱" class="w-full px-3 py-2 rounded-xl border border-brand-border" />
+          </div>
+          <div>
+            <label class="block font-bold text-neutral-700 mb-1">店家／公司名稱（選填，用於比對）</label>
+            <input id="mem-login-company" type="text" placeholder="例如：禾禾園餐飲" class="w-full px-3 py-2 rounded-xl border border-brand-border" />
+          </div>
+          <div id="mem-login-error" class="hidden text-red-600 font-bold text-[11px]"></div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold text-sm transition">立即登入會員</button>
+        </form>
+
+        <form id="member-register-form" onsubmit="submitMemberRegistration(event)" class="hidden space-y-2.5">
+          <input id="mem-company" required type="text" placeholder="餐廳／公司名稱 *" class="w-full px-3 py-2 rounded-xl border border-brand-border" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="mem-name" required type="text" placeholder="聯絡人姓名 *" class="px-3 py-2 rounded-xl border border-brand-border" />
+            <input id="mem-phone" required type="text" placeholder="聯絡電話 *" class="px-3 py-2 rounded-xl border border-brand-border" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="mem-taxid" type="text" placeholder="統一編號（選填）" class="px-3 py-2 rounded-xl border border-brand-border" />
+            <input id="mem-email" type="email" placeholder="Email（選填）" class="px-3 py-2 rounded-xl border border-brand-border" />
+          </div>
+          <input id="mem-address" type="text" placeholder="配送地址（北北基桃新竹，選填）" class="w-full px-3 py-2 rounded-xl border border-brand-border" />
+          <button type="submit" id="mem-reg-btn" class="w-full py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold text-sm transition">送出並成為會員</button>
+        </form>
       </div>
-      <input id="mem-address" type="text" placeholder="配送地址（選填）" class="w-full px-3 py-2 rounded-xl border border-brand-border" />
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold text-sm transition">送出會員資料</button>
-    </form>
+    </div>
   </div>
 
   <!-- 後台管理權限登入驗證彈窗 -->
@@ -645,6 +690,12 @@
     let membersDB = [];
     let adminsDB = [{ email: 'admin@hohoyuan.com', role: 'superadmin', active: true }];
 
+    let currentMember = null;
+    try {
+      const m = localStorage.getItem('hhy_current_member');
+      if (m) currentMember = JSON.parse(m);
+    } catch (_) {}
+
     let adminAuth = null;
     try {
       const s = sessionStorage.getItem('hhy_admin_auth');
@@ -777,12 +828,187 @@
     }
 
     // =========================================================================
-    // 4. LINE 線上業務客服視窗邏輯（正式版）
+    // 4. 會員登入、註冊與自動轉為已登入會員狀態
+    // =========================================================================
+    function renderMemberHeaderBadge() {
+      const badge = document.getElementById('header-member-badge');
+      if (!badge) return;
+      if (currentMember && currentMember.companyName) {
+        badge.textContent = currentMember.companyName;
+        badge.classList.remove('hidden');
+      } else {
+        badge.textContent = '';
+        badge.classList.add('hidden');
+      }
+    }
+
+    function applyMemberToInquiryForm() {
+      if (!currentMember) return;
+      const compEl = document.getElementById('inq-company');
+      const contEl = document.getElementById('inq-contact');
+      const phoneEl = document.getElementById('inq-phone');
+      const noteEl = document.getElementById('inq-note');
+      const simNameEl = document.getElementById('line-sim-name');
+
+      if (compEl && !compEl.value.trim()) compEl.value = currentMember.companyName || '';
+      if (contEl && !contEl.value.trim()) contEl.value = currentMember.name || '';
+      if (phoneEl && !phoneEl.value.trim()) phoneEl.value = currentMember.phone || '';
+      if (noteEl && !noteEl.value.trim() && currentMember.address) noteEl.value = currentMember.address;
+      if (simNameEl && !simNameEl.value.trim()) simNameEl.value = `${currentMember.companyName}（${currentMember.name}）`;
+    }
+
+    function setLoggedInMember(memberObj, showWelcomeToast = false) {
+      currentMember = {
+        memberId: memberObj.memberId || `M-${String(Date.now()).slice(-6)}`,
+        companyName: String(memberObj.companyName || '').trim(),
+        name: String(memberObj.name || '').trim(),
+        phone: String(memberObj.phone || '').trim(),
+        taxId: String(memberObj.taxId || '').trim(),
+        email: String(memberObj.email || '').trim(),
+        address: String(memberObj.address || '').trim(),
+      };
+      try { localStorage.setItem('hhy_current_member', JSON.stringify(currentMember)); } catch (_) {}
+      renderMemberHeaderBadge();
+      applyMemberToInquiryForm();
+      renderMemberModalViews();
+      if (showWelcomeToast) {
+        showToast(`歡迎 ${currentMember.companyName}，已自動登入會員！`);
+      }
+    }
+
+    function logoutMemberSession() {
+      currentMember = null;
+      try { localStorage.removeItem('hhy_current_member'); } catch (_) {}
+      renderMemberHeaderBadge();
+      renderMemberModalViews();
+      showToast('已登出會員帳號');
+    }
+
+    function switchMemberAuthTab(mode) {
+      const loginForm = document.getElementById('member-login-form');
+      const regForm = document.getElementById('member-register-form');
+      const loginBtn = document.getElementById('mem-tab-login');
+      const regBtn = document.getElementById('mem-tab-register');
+      document.getElementById('mem-login-error')?.classList.add('hidden');
+
+      if (mode === 'register') {
+        loginForm?.classList.add('hidden');
+        regForm?.classList.remove('hidden');
+        if (regBtn) regBtn.className = 'py-2 rounded-lg bg-brand-forest text-white transition';
+        if (loginBtn) loginBtn.className = 'py-2 rounded-lg text-neutral-700 hover:bg-white transition';
+      } else {
+        regForm?.classList.add('hidden');
+        loginForm?.classList.remove('hidden');
+        if (loginBtn) loginBtn.className = 'py-2 rounded-lg bg-brand-forest text-white transition';
+        if (regBtn) regBtn.className = 'py-2 rounded-lg text-neutral-700 hover:bg-white transition';
+      }
+    }
+
+    function renderMemberModalViews() {
+      const loggedPanel = document.getElementById('member-logged-in-panel');
+      const authPanel = document.getElementById('member-auth-panel');
+      if (!loggedPanel || !authPanel) return;
+
+      if (currentMember && currentMember.companyName) {
+        loggedPanel.classList.remove('hidden');
+        authPanel.classList.add('hidden');
+        document.getElementById('mem-view-id').textContent = currentMember.memberId || '';
+        document.getElementById('mem-view-company').textContent = currentMember.companyName;
+        document.getElementById('mem-view-contact').textContent = `聯絡人：${currentMember.name || '-'}｜電話：${currentMember.phone || '-'}`;
+        document.getElementById('mem-view-address').textContent = `配送地址：${currentMember.address || '未填寫'}｜統編：${currentMember.taxId || '未填寫'}`;
+      } else {
+        loggedPanel.classList.add('hidden');
+        authPanel.classList.remove('hidden');
+      }
+    }
+
+    function openMemberModal(defaultMode = 'login') {
+      renderMemberModalViews();
+      if (!currentMember) switchMemberAuthTab(defaultMode);
+      document.getElementById('member-modal').classList.remove('hidden');
+    }
+
+    function closeMemberModal() {
+      document.getElementById('member-modal').classList.add('hidden');
+    }
+
+    async function submitMemberLogin(e) {
+      e.preventDefault();
+      const account = document.getElementById('mem-login-account').value.trim();
+      const companyInput = document.getElementById('mem-login-company').value.trim();
+      const errEl = document.getElementById('mem-login-error');
+      errEl?.classList.add('hidden');
+
+      let matched = membersDB.find(m =>
+        (account && (String(m.phone || '').trim() === account || String(m.email || '').trim().toLowerCase() === account.toLowerCase())) ||
+        (companyInput && String(m.companyName || '').trim() === companyInput)
+      );
+
+      if (!matched && isCloudConnected) {
+        try {
+          const res = await gasGet('init');
+          if (res && Array.isArray(res.members)) {
+            membersDB = res.members;
+            matched = membersDB.find(m =>
+              String(m.phone || '').trim() === account ||
+              String(m.email || '').trim().toLowerCase() === account.toLowerCase()
+            );
+          }
+        } catch (_) {}
+      }
+
+      if (matched) {
+        setLoggedInMember(matched, true);
+        closeMemberModal();
+      } else if (currentMember && (currentMember.phone === account || currentMember.email.toLowerCase() === account.toLowerCase())) {
+        setLoggedInMember(currentMember, true);
+        closeMemberModal();
+      } else {
+        if (errEl) {
+          errEl.textContent = '查無此電話或信箱的會員資料，請切換至「註冊會員」建立資料';
+          errEl.classList.remove('hidden');
+        }
+      }
+    }
+
+    async function submitMemberRegistration(e) {
+      e.preventDefault();
+      const btn = document.getElementById('mem-reg-btn');
+      const data = {
+        memberId: `M-${String(Date.now()).slice(-6)}`,
+        companyName: document.getElementById('mem-company').value.trim(),
+        name: document.getElementById('mem-name').value.trim(),
+        phone: document.getElementById('mem-phone').value.trim(),
+        taxId: document.getElementById('mem-taxid').value.trim(),
+        email: document.getElementById('mem-email').value.trim(),
+        address: document.getElementById('mem-address').value.trim(),
+      };
+
+      if (btn) { btn.disabled = true; btn.textContent = '註冊與登入中...'; }
+
+      try {
+        try {
+          const res = await gasPost({ action: 'registerMember', data });
+          if (res && res.memberId) data.memberId = res.memberId;
+        } catch (_) {}
+
+        membersDB.unshift(data);
+        setLoggedInMember(data, true);
+        closeMemberModal();
+        document.getElementById('member-register-form')?.reset();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '送出並成為會員'; }
+      }
+    }
+
+    // =========================================================================
+    // 5. LINE 線上業務客服視窗邏輯
     // =========================================================================
     function toggleLineTestChat() {
       const el = document.getElementById('line-test-chat-modal');
       el.classList.toggle('hidden');
       if (!el.classList.contains('hidden')) {
+        applyMemberToInquiryForm();
         setTimeout(() => document.getElementById('line-chat-input')?.focus(), 150);
       }
     }
@@ -808,7 +1034,7 @@
     async function sendLineTestMessage(text) {
       const cleanText = String(text || '').trim();
       if (!cleanText) return;
-      const customerName = (document.getElementById('line-sim-name')?.value || '官網客戶').trim();
+      const baseName = (document.getElementById('line-sim-name')?.value || '').trim() || (currentMember ? `${currentMember.companyName}（${currentMember.name}）` : '官網客戶');
       const btn = document.getElementById('line-chat-send-btn');
 
       appendLineBubble('user', cleanText);
@@ -818,7 +1044,7 @@
         const res = await fetch(PANDA_CHAT_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'webChat', message: cleanText, customerName }),
+          body: JSON.stringify({ action: 'webChat', message: cleanText, customerName: baseName }),
           redirect: 'follow',
         });
         const data = await res.json();
@@ -850,7 +1076,7 @@
     }
 
     // =========================================================================
-    // 5. 圖片壓縮引擎與前台渲染
+    // 6. 圖片壓縮引擎與前台渲染
     // =========================================================================
     function compressImageWithSpec(file, specType) {
       return new Promise((resolve, reject) => {
@@ -1267,7 +1493,7 @@
         </div>
       `).join('') : '<div class="text-center text-neutral-400 py-10">目前詢價清單是空的</div>';
     }
-    function openCartDrawer() { renderCart(); document.getElementById('cart-drawer').classList.remove('hidden'); }
+    function openCartDrawer() { applyMemberToInquiryForm(); renderCart(); document.getElementById('cart-drawer').classList.remove('hidden'); }
     function closeCartDrawer() { document.getElementById('cart-drawer').classList.add('hidden'); }
 
     function copyInquiryText() {
@@ -1319,32 +1545,6 @@
       }
     }
 
-    function openMemberModal() { document.getElementById('member-modal').classList.remove('hidden'); }
-    function closeMemberModal() { document.getElementById('member-modal').classList.add('hidden'); }
-    async function submitMemberRegistration(e) {
-      e.preventDefault();
-      const data = {
-        companyName: document.getElementById('mem-company').value.trim(),
-        name: document.getElementById('mem-name').value.trim(),
-        phone: document.getElementById('mem-phone').value.trim(),
-        taxId: document.getElementById('mem-taxid').value.trim(),
-        email: document.getElementById('mem-email').value.trim(),
-        address: document.getElementById('mem-address').value.trim(),
-      };
-      showToast('正在註冊會員...');
-      try {
-        const res = await gasPost({ action: 'registerMember', data });
-        if (res && res.ok) {
-          closeMemberModal();
-          showToast('B2B 會員註冊成功！');
-        } else {
-          showToast((res && res.error) || '註冊失敗');
-        }
-      } catch (err) {
-        showToast('連線異常，請稍後再試');
-      }
-    }
-
     function openRightNavDrawer() {
       document.getElementById('right-drawer-body').innerHTML =
         SPECIAL_FILTERS.map(sf => `<button type="button" onclick="selectCatalogFilter('${sf.key}','ALL'); closeRightNavDrawer();" class="w-full text-left px-3 py-2 rounded-xl ${activeMainCat === sf.key ? 'bg-brand-cream font-bold text-brand-forest' : 'text-brand-ink hover:bg-brand-cream'}">${sf.label}</button>`).join('') +
@@ -1359,7 +1559,7 @@
     function closeRightNavDrawer() { document.getElementById('right-nav-drawer').classList.add('hidden'); }
 
     // =========================================================================
-    // 6. 後台權限驗證與 6 大分頁動態渲染
+    // 7. 後台權限驗證與 6 大分頁動態渲染
     // =========================================================================
     function openAdminGate(targetTab = 'products') {
       pendingAdminTab = targetTab;
@@ -1838,7 +2038,7 @@
     }
 
     // =========================================================================
-    // 7. 後台操作函式
+    // 8. 後台操作函式
     // =========================================================================
     function openProductEditor(code) {
       const ms = document.getElementById('pe-main-cat');
@@ -2155,9 +2355,11 @@
     }
 
     // =========================================================================
-    // 8. 啟動初始化
+    // 9. 啟動初始化
     // =========================================================================
     async function initStorefront() {
+      renderMemberHeaderBadge();
+      applyMemberToInquiryForm();
       renderCompanyAndShippingInfo();
       renderHero();
       startHeroAutoPlay();
