@@ -180,11 +180,11 @@
             <div class="grid sm:grid-cols-2 gap-2.5 text-left text-xs">
               <div class="p-3 rounded-xl bg-white/90 border border-brand-border">
                 <div class="font-bold text-brand-forest mb-1"><i class="fa-solid fa-truck-fast mr-1 text-brand-orange"></i>配送範圍</div>
-                <div id="service-delivery-area" class="text-neutral-600 leading-relaxed">北北基桃新竹專業車隊直送（新北市樹林區出發）</div>
+                <div id="service-delivery-area" class="text-neutral-600 leading-relaxed">北北基桃新竹專業車隊直送</div>
               </div>
               <div class="p-3 rounded-xl bg-white/90 border border-brand-border">
                 <div class="font-bold text-brand-forest mb-1"><i class="fa-solid fa-coins mr-1 text-brand-orange"></i>滿額與運費規定</div>
-                <div id="service-shipping-rule" class="text-neutral-600 leading-relaxed">單筆滿 $3,000 免運；未滿酌收運費 $250</div>
+                <div id="service-shipping-rule" class="text-neutral-600 leading-relaxed">單筆滿 $3,000 免運；未滿 $3,000 收取運費 $250</div>
               </div>
             </div>
             <div class="flex flex-wrap gap-2 pt-1 justify-center md:justify-start">
@@ -254,12 +254,12 @@
       <div class="space-y-1.5">
         <div id="footer-company-name" class="font-bold text-sm text-brand-ink">禾禾園國際貿易有限公司</div>
         <div class="text-[10px] font-bold tracking-widest text-brand-orange">HOHOYUAN LOGISTICS</div>
-        <p id="footer-shipping-note" class="text-neutral-500 leading-relaxed">單筆滿 $3,000 免運；未滿酌收運費 $150</p>
+        <p id="footer-shipping-note" class="text-neutral-500 leading-relaxed">單筆滿 $3,000 免運；未滿 $3,000 收取運費 $250</p>
       </div>
       <div class="space-y-1">
         <div class="font-bold text-brand-ink">公司地址與配送範圍</div>
         <p id="footer-address">新北市樹林區柑園街一段196-13號</p>
-        <p id="footer-delivery-area" class="text-[11px] text-neutral-500">大台北與雙北專業車隊直送（新北市樹林區出發）</p>
+        <p id="footer-delivery-area" class="text-[11px] text-neutral-500">北北基桃新竹專業車隊直送</p>
       </div>
       <div class="space-y-1">
         <div class="font-bold text-brand-ink">聯絡電話與傳真</div>
@@ -274,7 +274,7 @@
     </div>
   </footer>
 
-  <!-- 7. 右側邊緣懸浮快捷按鈕（⚙ 後台 + LINE 客服測試 + LINE 連結 + TOP） -->
+  <!-- 7. 右側邊緣懸浮快捷按鈕 -->
   <div class="fixed bottom-5 right-3 sm:right-5 z-40 flex flex-col items-end gap-2">
     <button type="button" onclick="openAdminGate('products')" class="px-3.5 py-2 rounded-full bg-white hover:bg-brand-cream text-brand-ink text-xs font-bold border border-brand-border shadow-md flex items-center gap-1.5 transition">
       <i class="fa-solid fa-gear text-brand-orange"></i>
@@ -282,7 +282,7 @@
     </button>
     <button type="button" onclick="toggleLineTestChat()" class="px-3.5 py-2 rounded-full bg-[#06C755] hover:bg-[#05b34c] text-white text-xs font-bold shadow-md flex items-center gap-1.5 transition">
       <i class="fa-brands fa-line text-sm"></i>
-      <span>LINE 客服測試</span>
+      <span>LINE 客服</span>
     </button>
     <div class="bg-white border border-brand-border rounded-xl shadow-md overflow-hidden flex flex-col divide-y divide-brand-border">
       <a id="floating-line-link" href="https://line.me/R/ti/p/@890wgfir" target="_blank" rel="noopener noreferrer" aria-label="官方 LINE" class="w-11 h-11 flex items-center justify-center text-brand-ink hover:bg-brand-cream transition">
@@ -295,15 +295,14 @@
     </div>
   </div>
 
-  <!-- LINE 風格線上業務客服測試視窗 -->
+  <!-- 禾禾園 LINE 線上業務客服視窗（正式版） -->
   <div id="line-test-chat-modal" class="fixed bottom-24 right-3 sm:right-5 z-50 hidden w-[92vw] max-w-sm rounded-2xl overflow-hidden shadow-2xl border border-[#dce3dc] bg-[#8CABD9] flex flex-col">
-    <!-- 頂部列 -->
     <div class="bg-[#273248] text-white px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-full bg-[#06C755] flex items-center justify-center font-bold text-xs">🐼</div>
         <div>
-          <div class="text-xs font-bold">小胖達｜禾禾園業務客服（LINE 模擬測試）</div>
-          <div class="text-[10px] text-emerald-300">命中業務關鍵字會同步通知群組 -5563623264</div>
+          <div class="text-xs font-bold">禾禾園線上業務客服</div>
+          <div class="text-[10px] text-emerald-300">配送北北基桃新竹｜滿 $3,000 免運</div>
         </div>
       </div>
       <button type="button" onclick="toggleLineTestChat()" aria-label="關閉聊天室" class="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-xs">
@@ -311,33 +310,30 @@
       </button>
     </div>
 
-    <!-- 模擬客戶名稱與快速測試按鈕 -->
     <div class="bg-[#eef3f9] px-3 py-2 border-b border-[#d5dfeb] space-y-1.5 text-[11px]">
       <div class="flex items-center gap-2">
-        <span class="font-bold text-neutral-600 shrink-0">模擬客戶：</span>
-        <input id="line-sim-name" type="text" value="阿明老闆（海產餐廳）" class="flex-1 px-2 py-1 rounded-lg border border-[#cfd9e6] bg-white text-xs" />
+        <span class="font-bold text-neutral-600 shrink-0">店家／稱呼：</span>
+        <input id="line-sim-name" type="text" placeholder="例如：王老闆／某某餐飲" class="flex-1 px-2 py-1 rounded-lg border border-[#cfd9e6] bg-white text-xs" />
       </div>
       <div class="flex flex-wrap gap-1">
-        <button type="button" onclick="sendQuickTestMsg('老闆在嗎？我們店裡白醋跟沙茶醬快見底了，一次叫五箱怎麼算比較划算？')" class="px-2 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-[#cfd9e6] text-[10px] font-bold text-neutral-700">問箱購價</button>
-        <button type="button" onclick="sendQuickTestMsg('急！明天早上出餐要用一批調味料跟油，現在下單來得及嗎？')" class="px-2 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-[#cfd9e6] text-[10px] font-bold text-neutral-700">急單明天送</button>
-        <button type="button" onclick="sendQuickTestMsg('請問你們配送範圍有哪些？滿多少免運？')" class="px-2 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-[#cfd9e6] text-[10px] font-bold text-neutral-700">問免運門檻</button>
-        <button type="button" onclick="sendQuickTestMsg('我們是新開的餐廳，想問能不能月結或先拿樣品試用？')" class="px-2 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-[#cfd9e6] text-[10px] font-bold text-neutral-700">談月結/樣品</button>
+        <button type="button" onclick="sendQuickTestMsg('老闆在嗎？我們店裡白醋跟沙茶醬快見底了，一次叫幾箱怎麼算比較划算？')" class="px-2 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-[#cfd9e6] text-[10px] font-bold text-neutral-700">洽詢箱購價</button>
+        <button type="button" onclick="sendQuickTestMsg('急！明天早上出餐要用一批調味料跟油，現在下單來得及嗎？')" class="px-2 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-[#cfd9e6] text-[10px] font-bold text-neutral-700">急單配送</button>
+        <button type="button" onclick="sendQuickTestMsg('請問你們配送範圍有哪些？滿多少免運？未滿怎麼算？')" class="px-2 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-[#cfd9e6] text-[10px] font-bold text-neutral-700">配送與運費</button>
+        <button type="button" onclick="sendQuickTestMsg('我們是餐廳，想問月結、樣品試用或長期合作怎麼洽談？')" class="px-2 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-[#cfd9e6] text-[10px] font-bold text-neutral-700">業務合作／月結</button>
       </div>
     </div>
 
-    <!-- 聊天訊息區 -->
     <div id="line-chat-messages" class="h-72 overflow-y-auto p-3 space-y-2.5 text-xs">
       <div class="flex items-start gap-2">
         <div class="w-7 h-7 rounded-full bg-[#06C755] text-white flex items-center justify-center text-xs shrink-0">🐼</div>
         <div class="bg-white text-brand-ink rounded-2xl rounded-tl-none px-3 py-2 shadow-sm max-w-[82%] leading-relaxed">
-          老闆好～店裡有什麼缺料、想問箱購價或配送時間，直接講一聲就好！
+          老闆好～店裡有什麼缺料、想問箱購價或北北基桃新竹配送安排，直接講一聲就好！
         </div>
       </div>
     </div>
 
-    <!-- 輸入框 -->
     <form onsubmit="handleLineChatSubmit(event)" class="bg-white p-2.5 border-t border-[#dce3dc] flex items-center gap-2">
-      <input id="line-chat-input" type="text" placeholder="輸入客戶訊息測試..." class="flex-1 px-3 py-2 rounded-full bg-[#f3f5f7] focus:bg-white focus:outline-none border border-transparent focus:border-[#06C755] text-xs" />
+      <input id="line-chat-input" type="text" placeholder="請輸入您的問題..." class="flex-1 px-3 py-2 rounded-full bg-[#f3f5f7] focus:bg-white focus:outline-none border border-transparent focus:border-[#06C755] text-xs" />
       <button type="submit" id="line-chat-send-btn" class="px-3.5 py-2 rounded-full bg-[#06C755] hover:bg-[#05b34c] text-white text-xs font-bold shrink-0">送出</button>
     </form>
   </div>
@@ -393,7 +389,7 @@
       <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between">
         <div>
           <h3 class="font-bold text-base text-brand-ink">禾禾園線上詢價清單</h3>
-          <p id="cart-shipping-banner" class="text-[11px] text-brand-forest font-medium">單筆滿 $3,000 免運；未滿酌收運費 $150</p>
+          <p id="cart-shipping-banner" class="text-[11px] text-brand-forest font-medium">單筆滿 $3,000 免運；未滿 $3,000 收取運費 $250</p>
         </div>
         <button type="button" onclick="closeCartDrawer()" class="w-8 h-8 rounded-full hover:bg-brand-cream text-neutral-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
@@ -419,7 +415,7 @@
           <input id="inq-phone" type="text" placeholder="聯絡電話 *" class="px-3 py-2 rounded-xl border border-brand-border bg-white" />
           <input id="inq-line" type="text" placeholder="LINE ID（選填）" class="px-3 py-2 rounded-xl border border-brand-border bg-white" />
         </div>
-        <input id="inq-note" type="text" placeholder="配送地址或大量商用備註（選填）" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" />
+        <input id="inq-note" type="text" placeholder="配送地址（北北基桃新竹）或大量商用備註" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" />
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button type="button" onclick="copyInquiryText()" class="py-2.5 rounded-xl bg-white border border-brand-ink text-brand-ink font-bold hover:bg-brand-cream transition">複製傳 LINE</button>
           <button type="button" onclick="submitInquiryToCloud()" class="py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold transition">送出詢價單</button>
@@ -607,11 +603,11 @@
 
     const DEFAULT_BANNERS = [
       { id: 'hero_1', type: 'hero', subtitle: '「料理升級，只差這一味。」', title: 'TWIST OF TASTE', badge: '「味覺轉彎」，不一樣的調味體驗', ctaText: '查看更多|禾禾園國際貿易有限公司專營餐飲原物料與專業物流配送，大量或商用客戶請洽詢價格。', imageUrl: '', sortOrder: 1, active: true },
-      { id: 'hero_2', type: 'hero', subtitle: '「活潑準點車隊，守護每一次送達。」', title: 'SMART LOGISTICS', badge: '樹林總倉直送・多溫層控管', ctaText: '查看配送服務|位於新北市樹林區柑園街一段196-13號，協助餐飲門市與連鎖品牌順暢備貨。', imageUrl: '', sortOrder: 2, active: true },
+      { id: 'hero_2', type: 'hero', subtitle: '「活潑準點車隊，守護每一次送達。」', title: 'SMART LOGISTICS', badge: '北北基桃新竹直送・多溫層控管', ctaText: '查看配送服務|配送範圍涵蓋北北基桃新竹，協助餐飲門市與連鎖品牌順暢備貨。', imageUrl: '', sortOrder: 2, active: true },
       { id: 'hero_3', type: 'hero', subtitle: '「年關將至・尾牙辦桌首選」', title: 'YEAR-END BANQUET', badge: '烏魚子・鮑魚・厚魚皮強勢供應', ctaText: '立即洽詢|頂級年節食材與餐飲大宗乾貨穩定供貨，大量或商用客戶請洽詢專案價。', imageUrl: '', sortOrder: 3, active: true },
       { id: 'dm_1', type: 'dm', badge: '年節備貨', title: '尾牙宴・年節年菜頂級食材', subtitle: '烏魚子、鮑魚、厚魚皮強勢供應', ctaText: '', imageUrl: '', sortOrder: 1, active: true },
       { id: 'dm_2', type: 'dm', badge: '麻辣風味', title: '寧記麻辣醬 3kg/6入', subtitle: '火鍋與熱炒廚房備貨首選', ctaText: '', imageUrl: '', sortOrder: 2, active: true },
-      { id: 'dm_3', type: 'dm', badge: '商用熱銷', title: '全牛沙茶醬 3kg/6入', subtitle: '大台北與雙北專業車隊直送', ctaText: '', imageUrl: '', sortOrder: 3, active: true },
+      { id: 'dm_3', type: 'dm', badge: '商用熱銷', title: '全牛沙茶醬 3kg/6入', subtitle: '北北基桃新竹專業車隊直送', ctaText: '', imageUrl: '', sortOrder: 3, active: true },
     ];
 
     const DEFAULT_SETTINGS = {
@@ -630,10 +626,10 @@
       companyFax: '02-2680-2488',
       companyLine: '@890wgfir',
       businessHours: '週一至週六 08:00–18:00',
-      deliveryArea: '大台北與雙北專業車隊直送（新北市樹林區出發）',
+      deliveryArea: '北北基桃新竹專業車隊直送',
       freeShippingThreshold: 3000,
-      shippingFee: 150,
-      shippingRuleNote: '單筆滿 $3,000 免運；未滿酌收運費 $150（偏遠或低溫專車另行確認）',
+      shippingFee: 250,
+      shippingRuleNote: '單筆滿 $3,000 免運；未滿 $3,000 收取運費 $250',
     };
 
     // =========================================================================
@@ -781,7 +777,7 @@
     }
 
     // =========================================================================
-    // 4. LINE 風格線上業務客服測試視窗邏輯
+    // 4. LINE 線上業務客服視窗邏輯（正式版）
     // =========================================================================
     function toggleLineTestChat() {
       const el = document.getElementById('line-test-chat-modal');
@@ -791,7 +787,7 @@
       }
     }
 
-    function appendLineBubble(senderType, text, badgeNote = '') {
+    function appendLineBubble(senderType, text) {
       const box = document.getElementById('line-chat-messages');
       if (!box) return;
       const row = document.createElement('div');
@@ -802,10 +798,7 @@
         row.className = 'flex items-start gap-2';
         row.innerHTML = `
           <div class="w-7 h-7 rounded-full bg-[#06C755] text-white flex items-center justify-center text-xs shrink-0">🐼</div>
-          <div class="space-y-1 max-w-[82%]">
-            <div class="bg-white text-brand-ink rounded-2xl rounded-tl-none px-3 py-2 shadow-sm leading-relaxed whitespace-pre-line">${escapeHtml(text)}</div>
-            ${badgeNote ? `<div class="text-[10px] font-bold text-[#1B3A57] bg-white/80 inline-block px-2 py-0.5 rounded-full">${escapeHtml(badgeNote)}</div>` : ''}
-          </div>
+          <div class="bg-white text-brand-ink rounded-2xl rounded-tl-none px-3 py-2 shadow-sm max-w-[82%] leading-relaxed whitespace-pre-line">${escapeHtml(text)}</div>
         `;
       }
       box.appendChild(row);
@@ -815,7 +808,7 @@
     async function sendLineTestMessage(text) {
       const cleanText = String(text || '').trim();
       if (!cleanText) return;
-      const customerName = (document.getElementById('line-sim-name')?.value || '官網訪客').trim();
+      const customerName = (document.getElementById('line-sim-name')?.value || '官網客戶').trim();
       const btn = document.getElementById('line-chat-send-btn');
 
       appendLineBubble('user', cleanText);
@@ -830,13 +823,12 @@
         });
         const data = await res.json();
         if (data && data.ok) {
-          const badge = data.notified ? '📣 已同步通知業務群組 -5563623264' : '';
-          appendLineBubble('bot', data.reply, badge);
+          appendLineBubble('bot', data.reply);
         } else {
           appendLineBubble('bot', '抱歉，這邊剛剛有點卡頓，再幫我傳一次看看喔！');
         }
       } catch (err) {
-        appendLineBubble('bot', '連線小胖達失敗，請確認小胖達部署權限是否設為「所有人」。');
+        appendLineBubble('bot', '目前連線忙碌，歡迎直接撥打 02-2680-2486 或加官方 LINE @890wgfir 洽詢！');
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = '送出'; }
       }
@@ -1240,8 +1232,8 @@
       renderCart();
     }
     function getShippingCalculation(subtotal) {
-      const threshold = Number(settingsDB.freeShippingThreshold) || 0;
-      const fee = Number(settingsDB.shippingFee) || 0;
+      const threshold = Number(settingsDB.freeShippingThreshold) || 3000;
+      const fee = Number(settingsDB.shippingFee) || 250;
       if (subtotal <= 0) return { fee: 0, text: '$0' };
       if (threshold > 0 && subtotal >= threshold) return { fee: 0, text: '免運費' };
       if (fee > 0) return { fee, text: `$${fee.toLocaleString()}` };
@@ -1754,8 +1746,8 @@
               <div class="font-bold text-brand-orange">二、配送範圍與滿額／運費規定</div>
               <div><label class="block font-bold mb-1">配送範圍說明</label><textarea id="cfg-delivery-area" rows="2" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white">${escapeHtml(settingsDB.deliveryArea)}</textarea></div>
               <div class="grid grid-cols-2 gap-2.5">
-                <div><label class="block font-bold mb-1">免運門檻金額 (元)</label><input id="cfg-free-threshold" type="number" min="0" step="100" value="${Number(settingsDB.freeShippingThreshold) || 0}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white font-mono" /></div>
-                <div><label class="block font-bold mb-1">未滿門檻運費 (元)</label><input id="cfg-shipping-fee" type="number" min="0" step="10" value="${Number(settingsDB.shippingFee) || 0}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white font-mono" /></div>
+                <div><label class="block font-bold mb-1">免運門檻金額 (元)</label><input id="cfg-free-threshold" type="number" min="0" step="100" value="${Number(settingsDB.freeShippingThreshold) || 3000}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white font-mono" /></div>
+                <div><label class="block font-bold mb-1">未滿門檻運費 (元)</label><input id="cfg-shipping-fee" type="number" min="0" step="10" value="${Number(settingsDB.shippingFee) || 250}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white font-mono" /></div>
               </div>
               <div><label class="block font-bold mb-1">前台顯示之滿額／運費規定文字</label><textarea id="cfg-shipping-note" rows="2" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white">${escapeHtml(settingsDB.shippingRuleNote)}</textarea></div>
             </div>
@@ -2040,8 +2032,8 @@
       ['companyName', 'companyAddress', 'companyPhone', 'companyFax', 'companyLine', 'businessHours', 'deliveryArea', 'shippingRuleNote'].forEach(k => {
         if (map[k] !== undefined && map[k] !== '') settingsDB[k] = String(map[k]);
       });
-      if (map.freeShippingThreshold !== undefined && map.freeShippingThreshold !== '') settingsDB.freeShippingThreshold = Number(map.freeShippingThreshold) || 0;
-      if (map.shippingFee !== undefined && map.shippingFee !== '') settingsDB.shippingFee = Number(map.shippingFee) || 0;
+      if (map.freeShippingThreshold !== undefined && map.freeShippingThreshold !== '') settingsDB.freeShippingThreshold = Number(map.freeShippingThreshold) || 3000;
+      if (map.shippingFee !== undefined && map.shippingFee !== '') settingsDB.shippingFee = Number(map.shippingFee) || 250;
     }
 
     async function saveImageSpecsToCloud() {
@@ -2080,8 +2072,8 @@
       settingsDB.companyLine = document.getElementById('cfg-company-line').value.trim();
       settingsDB.businessHours = document.getElementById('cfg-business-hours').value.trim();
       settingsDB.deliveryArea = document.getElementById('cfg-delivery-area').value.trim();
-      settingsDB.freeShippingThreshold = Number(document.getElementById('cfg-free-threshold').value) || 0;
-      settingsDB.shippingFee = Number(document.getElementById('cfg-shipping-fee').value) || 0;
+      settingsDB.freeShippingThreshold = Number(document.getElementById('cfg-free-threshold').value) || 3000;
+      settingsDB.shippingFee = Number(document.getElementById('cfg-shipping-fee').value) || 250;
       settingsDB.shippingRuleNote = document.getElementById('cfg-shipping-note').value.trim();
 
       renderCompanyAndShippingInfo();
