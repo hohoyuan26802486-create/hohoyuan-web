@@ -97,7 +97,7 @@
           <span id="header-member-badge" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-50 text-brand-forest border border-emerald-200 text-[10px] font-bold max-w-[84px] truncate"></span>
         </button>
 
-        <button type="button" onclick="openCartDrawer()" aria-label="開啟詢價單" class="relative h-9 px-2 rounded-full hover:bg-brand-cream flex items-center gap-1 transition">
+        <button type="button" onclick="openCartDrawer()" aria-label="開啟購物結單" class="relative h-9 px-2 rounded-full hover:bg-brand-cream flex items-center gap-1 transition">
           <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 7h12l1 13H5L6 7Z" />
             <path d="M9 7V5a3 3 0 0 1 6 0v2" />
@@ -377,19 +377,19 @@
         </div>
         <div class="pt-3 border-t border-brand-border flex items-center gap-2.5">
           <input id="pd-qty" type="number" min="1" value="1" class="w-20 px-3 py-2 rounded-xl border border-brand-border text-xs font-bold text-center" />
-          <button type="button" id="pd-add-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white text-xs font-bold transition">加入詢價清單</button>
+          <button type="button" id="pd-add-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white text-xs font-bold transition">加入購物結單</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 詢價清單抽屜 -->
+  <!-- 購物結單抽屜 -->
   <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
     <div onclick="closeCartDrawer()" class="fixed inset-0 bg-black/40"></div>
     <aside class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col z-10">
       <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between">
         <div>
-          <h3 class="font-bold text-base text-brand-ink">禾禾園線上詢價清單</h3>
+          <h3 class="font-bold text-base text-brand-ink">禾禾園購物結單</h3>
           <p id="cart-shipping-banner" class="text-[11px] text-brand-forest font-medium">單筆滿 $3,000 免運；未滿 $3,000 收取運費 $250</p>
         </div>
         <button type="button" onclick="closeCartDrawer()" class="w-8 h-8 rounded-full hover:bg-brand-cream text-neutral-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
@@ -405,7 +405,7 @@
           <span id="cart-shipping-fee" class="font-bold text-brand-forest">$0</span>
         </div>
         <div class="flex items-center justify-between font-bold text-sm pt-1 border-t border-brand-border/70">
-          <span>預估含運總計</span>
+          <span>結單含運總計</span>
           <span id="cart-grand-total" class="text-brand-orange">$0</span>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1">
@@ -416,23 +416,39 @@
           <input id="inq-phone" type="text" placeholder="聯絡電話 *" class="px-3 py-2 rounded-xl border border-brand-border bg-white" />
           <input id="inq-line" type="text" placeholder="LINE ID（選填）" class="px-3 py-2 rounded-xl border border-brand-border bg-white" />
         </div>
-        <input id="inq-note" type="text" placeholder="配送地址（北北基桃新竹）或大量商用備註" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" />
+        <input id="inq-note" type="text" placeholder="送貨地址（北北基桃新竹）或出貨備註" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" />
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button type="button" onclick="copyInquiryText()" class="py-2.5 rounded-xl bg-white border border-brand-ink text-brand-ink font-bold hover:bg-brand-cream transition">複製傳 LINE</button>
-          <button type="button" onclick="submitInquiryToCloud()" class="py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold transition">送出詢價單</button>
+          <button type="button" id="inq-submit-btn" onclick="submitInquiryToCloud()" class="py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold transition">送出結單</button>
         </div>
       </div>
     </aside>
   </div>
 
-  <!-- 會員登入、註冊與歷史詢價單彈窗 -->
+  <!-- 已建單完成確認彈窗 -->
+  <div id="order-success-modal" class="fixed inset-0 z-[65] hidden flex items-center justify-center p-4">
+    <div onclick="closeOrderSuccessModal()" class="fixed inset-0 bg-black/50"></div>
+    <div class="relative z-10 bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-brand-border space-y-4 text-xs">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 text-brand-forest font-bold text-base">
+          <i class="fa-solid fa-circle-check text-xl"></i>
+          <span>已建單完成</span>
+        </div>
+        <button type="button" onclick="closeOrderSuccessModal()" class="w-8 h-8 rounded-full hover:bg-brand-cream text-neutral-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="order-success-detail" class="p-4 rounded-2xl bg-brand-cream border border-brand-border space-y-1.5 leading-relaxed text-neutral-700"></div>
+      <button type="button" onclick="closeOrderSuccessModal()" class="w-full py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold text-sm transition">完成並返回購物</button>
+    </div>
+  </div>
+
+  <!-- 會員登入、註冊與歷史結單彈窗 -->
   <div id="member-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
     <div onclick="closeMemberModal()" class="fixed inset-0 bg-black/45"></div>
     <div class="relative z-10 bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-brand-border space-y-4 text-xs max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-brand-ink">B2B 餐飲客戶會員中心</h3>
-          <p class="text-[11px] text-neutral-500">登入或註冊後可自動帶入資料與查詢歷史詢價單</p>
+          <p class="text-[11px] text-neutral-500">登入或註冊後可自動帶入資料與查詢歷史結單</p>
         </div>
         <button type="button" onclick="closeMemberModal()" class="w-8 h-8 rounded-full hover:bg-brand-cream text-neutral-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
@@ -448,13 +464,13 @@
           <div id="mem-view-address" class="text-[11px] text-neutral-500"></div>
         </div>
         <div class="flex gap-2">
-          <button type="button" onclick="applyMemberToInquiryForm(); closeMemberModal(); openCartDrawer();" class="flex-1 py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold transition">帶入詢價單</button>
+          <button type="button" onclick="applyMemberToInquiryForm(); closeMemberModal(); openCartDrawer();" class="flex-1 py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold transition">帶入購物結單</button>
           <button type="button" onclick="logoutMemberSession()" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold transition">登出會員</button>
         </div>
         <div class="pt-2 border-t border-brand-border space-y-2">
-          <div class="font-bold text-brand-ink">我的歷史詢價紀錄</div>
+          <div class="font-bold text-brand-ink">我的歷史結單紀錄</div>
           <div id="member-order-history" class="space-y-2 max-h-44 overflow-y-auto">
-            <div class="text-neutral-400 text-[11px]">尚無歷史詢價紀錄</div>
+            <div class="text-neutral-400 text-[11px]">尚無歷史結單紀錄</div>
           </div>
         </div>
       </div>
@@ -614,9 +630,6 @@
   <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] hidden bg-brand-ink text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg"></div>
 
   <script>
-    // =========================================================================
-    // 1. 常數、分類樹與預設資料
-    // =========================================================================
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxGDFSi4XNxhJ4sNrEy31kPAnJhhLsUMqtriEKltzwivYQK5SWp4zyCSoZKaq_oB6Wr/exec';
     const PANDA_CHAT_API_URL = 'https://script.google.com/macros/s/AKfycbxZlQsI6s-e5imclF2qkA0BgzLvzj2O0xJeAPH9crYPkka-9z4BRNvLl2PnfHCZpMk_/exec';
 
@@ -681,9 +694,6 @@
       shippingRuleNote: '單筆滿 $3,000 免運；未滿 $3,000 收取運費 $250',
     };
 
-    // =========================================================================
-    // 2. 應用程式狀態
-    // =========================================================================
     let isCloudConnected = false;
     let isSheetProductsEmpty = false;
     let isSheetBannersEmpty = false;
@@ -693,6 +703,8 @@
     let ordersDB = [];
     let membersDB = [];
     let adminsDB = [{ email: 'admin@hohoyuan.com', role: 'superadmin', active: true }];
+
+    let lineSessionUpsold = false;
 
     let myInquiryHistory = [];
     try {
@@ -725,9 +737,6 @@
     let adminProdSearch = '';
     const cartMap = new Map();
 
-    // =========================================================================
-    // 3. 工具函式
-    // =========================================================================
     function showToast(msg) {
       const el = document.getElementById('toast-banner');
       el.textContent = msg;
@@ -837,9 +846,6 @@
       }
     }
 
-    // =========================================================================
-    // 4. 會員登入、註冊與歷史詢價紀錄
-    // =========================================================================
     function renderMemberHeaderBadge() {
       const badge = document.getElementById('header-member-badge');
       if (!badge) return;
@@ -877,7 +883,7 @@
       );
 
       if (!list.length) {
-        box.innerHTML = '<div class="text-neutral-400 text-[11px]">尚無歷史詢價紀錄</div>';
+        box.innerHTML = '<div class="text-neutral-400 text-[11px]">尚無歷史結單紀錄</div>';
         return;
       }
 
@@ -885,7 +891,7 @@
         <div class="p-2.5 rounded-xl bg-brand-cream border border-brand-border space-y-1">
           <div class="flex items-center justify-between font-bold">
             <span class="font-mono text-brand-ink">${escapeHtml(item.orderId)}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white border border-brand-border text-brand-forest text-[10px]">${escapeHtml(item.status || '已送出')}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-brand-border text-brand-forest text-[10px]">${escapeHtml(item.status || '已建單')}</span>
           </div>
           <div class="text-[11px] text-neutral-600 line-clamp-1">${escapeHtml(item.summary || '')}</div>
           <div class="text-[10px] text-neutral-400">${escapeHtml(item.createdAt || '')}｜合計 $${Number(item.totalAmount || 0).toLocaleString()}</div>
@@ -1038,9 +1044,6 @@
       }
     }
 
-    // =========================================================================
-    // 5. LINE 線上業務客服視窗邏輯
-    // =========================================================================
     function toggleLineTestChat() {
       const el = document.getElementById('line-test-chat-modal');
       el.classList.toggle('hidden');
@@ -1077,15 +1080,23 @@
       appendLineBubble('user', cleanText);
       if (btn) { btn.disabled = true; btn.textContent = '...'; }
 
+      const allowUpsell = !lineSessionUpsold;
+
       try {
         const res = await fetch(PANDA_CHAT_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'webChat', message: cleanText, customerName: baseName }),
+          body: JSON.stringify({
+            action: 'webChat',
+            message: cleanText,
+            customerName: baseName,
+            allowUpsell: allowUpsell,
+          }),
           redirect: 'follow',
         });
         const data = await res.json();
         if (data && data.ok) {
+          lineSessionUpsold = true;
           appendLineBubble('bot', data.reply);
         } else {
           appendLineBubble('bot', '抱歉，這邊剛剛有點卡頓，再幫我傳一次看看喔！');
@@ -1112,9 +1123,6 @@
       sendLineTestMessage(text);
     }
 
-    // =========================================================================
-    // 6. 圖片壓縮引擎與前台渲染
-    // =========================================================================
     function compressImageWithSpec(file, specType) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1406,7 +1414,7 @@
                   ? `<img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain group-hover:scale-105 transition duration-300" />`
                   : `<div class="text-center text-neutral-300 space-y-1"><i class="fa-solid fa-box-open text-3xl"></i><div class="text-[10px] font-mono">${escapeHtml(p.code)}</div></div>`}
               </div>
-              <button type="button" onclick="quickAddAndOpenCart('${escapeHtml(p.code)}')" title="加入並開啟購物車" aria-label="加入並開啟購物車" class="absolute bottom-2.5 right-2.5 z-10 w-9 h-9 rounded-full bg-white/95 hover:bg-brand-forest text-brand-ink hover:text-white border border-brand-border shadow-md flex items-center justify-center transition active:scale-95">
+              <button type="button" onclick="quickAddAndOpenCart('${escapeHtml(p.code)}')" title="加入並開啟購物結單" aria-label="加入並開啟購物結單" class="absolute bottom-2.5 right-2.5 z-10 w-9 h-9 rounded-full bg-white/95 hover:bg-brand-forest text-brand-ink hover:text-white border border-brand-border shadow-md flex items-center justify-center transition active:scale-95">
                 <i class="fa-solid fa-cart-plus text-xs"></i>
               </button>
             </div>
@@ -1417,7 +1425,7 @@
               </div>
               <div class="pt-1 space-y-1.5">
                 ${priceHtml}
-                <button type="button" onclick="addToCart('${escapeHtml(p.code)}', 1)" class="w-full py-1.5 rounded-xl bg-brand-cream hover:bg-brand-forest text-brand-ink hover:text-white text-[11px] font-bold border border-brand-border transition">加入詢價</button>
+                <button type="button" onclick="addToCart('${escapeHtml(p.code)}', 1)" class="w-full py-1.5 rounded-xl bg-brand-cream hover:bg-brand-forest text-brand-ink hover:text-white text-[11px] font-bold border border-brand-border transition">加入結單</button>
               </div>
             </div>
           </article>
@@ -1476,7 +1484,7 @@
       cur.qty += qty;
       cartMap.set(code, cur);
       renderCart();
-      showToast(`已加入詢價清單：${p.name}`);
+      showToast(`已加入購物結單：${p.name}`);
     }
     function quickAddAndOpenCart(code) {
       const p = productsDB.find(x => x.code === code);
@@ -1528,17 +1536,34 @@
             <button type="button" onclick="updateCartQty('${escapeHtml(i.code)}',1)" class="w-6 h-6 rounded-lg bg-white border border-brand-border font-bold">+</button>
           </div>
         </div>
-      `).join('') : '<div class="text-center text-neutral-400 py-10">目前詢價清單是空的</div>';
+      `).join('') : '<div class="text-center text-neutral-400 py-10">目前購物結單是空的</div>';
     }
     function openCartDrawer() { applyMemberToInquiryForm(); renderCart(); document.getElementById('cart-drawer').classList.remove('hidden'); }
     function closeCartDrawer() { document.getElementById('cart-drawer').classList.add('hidden'); }
 
+    function openOrderSuccessModal(record) {
+      const box = document.getElementById('order-success-detail');
+      if (box) {
+        box.innerHTML = `
+          <div><b>結單單號：</b><span class="font-mono">${escapeHtml(record.orderId)}</span></div>
+          <div><b>店家／公司：</b>${escapeHtml(record.companyName)}（${escapeHtml(record.customerName)}・${escapeHtml(record.phone)}）</div>
+          <div><b>結單品項：</b>${escapeHtml(record.summary)}</div>
+          <div><b>含運總計：</b><span class="font-bold text-brand-orange">$${Number(record.totalAmount || 0).toLocaleString()}</span>（${escapeHtml(record.shippingText)}）</div>
+          <div><b>送貨地址／備註：</b>${escapeHtml(record.note || '未填寫')}</div>
+        `;
+      }
+      document.getElementById('order-success-modal')?.classList.remove('hidden');
+    }
+    function closeOrderSuccessModal() {
+      document.getElementById('order-success-modal')?.classList.add('hidden');
+    }
+
     function copyInquiryText() {
       const items = Array.from(cartMap.values());
-      if (!items.length) return showToast('詢價清單為空');
+      if (!items.length) return showToast('購物結單為空');
       const subtotal = items.reduce((s, i) => s + (i.price || 0) * i.qty, 0);
       const ship = getShippingCalculation(subtotal);
-      const text = `【禾禾園線上詢價單】\n` +
+      const text = `【禾禾園購物結單】\n` +
         items.map(i => `• [${i.code}] ${i.name} × ${i.qty}${i.unit}`).join('\n') +
         `\n商品小計：$${subtotal.toLocaleString()}｜運費：${ship.text}`;
       const ta = document.createElement('textarea');
@@ -1547,7 +1572,7 @@
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast(`已複製詢價明細，請貼上至官方 LINE ${settingsDB.companyLine || '@890wgfir'}`);
+      showToast(`已複製結單明細，請貼上至官方 LINE ${settingsDB.companyLine || '@890wgfir'}`);
     }
 
     async function submitInquiryToCloud() {
@@ -1558,53 +1583,70 @@
       const phone = document.getElementById('inq-phone').value.trim();
       const lineId = document.getElementById('inq-line').value.trim();
       const note = document.getElementById('inq-note').value.trim();
-      if (!companyName || !customerName || !phone) return showToast('請填寫公司名稱、聯絡人與電話');
+      if (!companyName || !customerName || !phone) return showToast('請填寫店家／公司名稱、聯絡人與電話');
+
+      const submitBtn = document.getElementById('inq-submit-btn');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '建單中...'; }
 
       const subtotal = items.reduce((s, i) => s + (i.price || 0) * i.qty, 0);
       const ship = getShippingCalculation(subtotal);
       const totalAmount = subtotal + ship.fee;
-      const summaryText = items.map(i => `${i.name} ×${i.qty}`).join('、');
-      const localOrderId = `INQ-${String(Date.now()).slice(-6)}`;
-
-      showToast('正在送出詢價單...');
+      const summaryText = items.map(i => `${i.name} ×${i.qty}${i.unit}`).join('、');
+      const localOrderId = `ORD-${String(Date.now()).slice(-6)}`;
       let finalOrderId = localOrderId;
+
       try {
-        const res = await gasPost({
-          action: 'submitOrder',
-          data: { companyName, customerName, phone, lineId, note: `${note} [運費:${ship.text}]`.trim(), totalAmount, items: items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price })) },
+        try {
+          const res = await gasPost({
+            action: 'submitOrder',
+            data: { companyName, customerName, phone, lineId, note: `${note} [運費:${ship.text}]`.trim(), totalAmount, items: items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price })) },
+          });
+          if (res && res.orderId) finalOrderId = res.orderId;
+        } catch (_) {}
+
+        try {
+          await fetch(PANDA_CHAT_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'webChat',
+              customerName: `${companyName}（${customerName}・${phone}）`,
+              message: `已完成購物結單 ${finalOrderId}：${summaryText}，小計 $${subtotal.toLocaleString()}、運費 ${ship.text}、含運合計 $${totalAmount.toLocaleString()}。地址／備註：${note || '未填寫'}`,
+              allowUpsell: false,
+            }),
+            redirect: 'follow',
+          });
+        } catch (_) {}
+
+        const newRecord = {
+          orderId: finalOrderId,
+          companyName,
+          customerName,
+          phone,
+          summary: summaryText,
+          totalAmount,
+          shippingText: ship.text,
+          note,
+          status: '已建單',
+          createdAt: new Date().toLocaleString('zh-TW'),
+        };
+        myInquiryHistory.unshift(newRecord);
+        try { localStorage.setItem('hhy_my_inquiries', JSON.stringify(myInquiryHistory)); } catch (_) {}
+
+        ordersDB.unshift({
+          ...newRecord,
+          itemsJson: JSON.stringify(items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price }))),
         });
-        if (res && res.orderId) finalOrderId = res.orderId;
-      } catch (_) {}
 
-      // 靜默通知業務群組（不顯示群組編號給客戶）
-      try {
-        await fetch(PANDA_CHAT_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'webChat',
-            customerName: `${companyName}（${customerName}・${phone}）`,
-            message: `線上詢價單 ${finalOrderId}：${summaryText}，小計 $${subtotal.toLocaleString()}、運費 ${ship.text}、合計 $${totalAmount.toLocaleString()}。備註：${note || '無'}`,
-          }),
-          redirect: 'follow',
-        });
-      } catch (_) {}
-
-      myInquiryHistory.unshift({
-        orderId: finalOrderId,
-        companyName,
-        phone,
-        summary: summaryText,
-        totalAmount,
-        status: '已送出',
-        createdAt: new Date().toLocaleString('zh-TW'),
-      });
-      try { localStorage.setItem('hhy_my_inquiries', JSON.stringify(myInquiryHistory)); } catch (_) {}
-
-      cartMap.clear();
-      renderCart();
-      closeCartDrawer();
-      showToast(`詢價單 ${finalOrderId} 已送出！業務窗口將盡快與您聯繫。`);
+        cartMap.clear();
+        renderCart();
+        renderMemberInquiryHistory();
+        closeCartDrawer();
+        openOrderSuccessModal(newRecord);
+        showToast(`已建單完成！單號 ${finalOrderId}`);
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '送出結單'; }
+      }
     }
 
     function openRightNavDrawer() {
@@ -1620,9 +1662,6 @@
     }
     function closeRightNavDrawer() { document.getElementById('right-nav-drawer').classList.add('hidden'); }
 
-    // =========================================================================
-    // 7. 後台權限驗證與 6 大分頁動態渲染
-    // =========================================================================
     function openAdminGate(targetTab = 'products') {
       pendingAdminTab = targetTab;
       if (adminAuth && adminAuth.email) {
@@ -1982,7 +2021,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="font-bold text-sm text-brand-ink">公司相關資訊、配送範圍與滿額運費規定</h3>
-              <p class="text-[11px] text-neutral-500">儲存後會即時套用到官網服務區塊、詢價單運費試算與頁尾聯絡資訊。</p>
+              <p class="text-[11px] text-neutral-500">儲存後會即時套用到官網服務區塊、結單運費試算與頁尾聯絡資訊。</p>
             </div>
             <button type="button" onclick="saveCompanySettingsToCloud()" class="px-4 py-2 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold">
               <i class="fa-solid fa-cloud-arrow-up mr-1"></i>儲存設定至雲端
@@ -2023,8 +2062,8 @@
         <div class="space-y-5">
           <div class="bg-white p-5 rounded-2xl border border-brand-border space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="font-bold text-sm text-brand-ink">客戶線上詢價訂單（${ordersDB.length} 筆）</h3>
-              <button type="button" onclick="exportOrdersCsv()" class="px-3.5 py-1.5 rounded-xl bg-brand-forest text-white font-bold">匯出訂單 CSV</button>
+              <h3 class="font-bold text-sm text-brand-ink">客戶線上結單列表（${ordersDB.length} 筆）</h3>
+              <button type="button" onclick="exportOrdersCsv()" class="px-3.5 py-1.5 rounded-xl bg-brand-forest text-white font-bold">匯出結單 CSV</button>
             </div>
             <div class="space-y-2.5">
               ${ordersDB.length ? ordersDB.map(o => {
@@ -2035,17 +2074,18 @@
                     <div class="flex flex-wrap justify-between items-center gap-2">
                       <b class="text-brand-ink">${escapeHtml(o.orderId)}｜${escapeHtml(o.companyName)}（${escapeHtml(o.customerName)}・${escapeHtml(o.phone)}）</b>
                       <select onchange="updateOrderStatus('${escapeHtml(o.orderId)}',this.value)" class="px-2.5 py-1 rounded-lg border border-brand-border bg-white font-bold">
+                        <option ${o.status === '已建單' ? 'selected' : ''}>已建單</option>
                         <option ${o.status === '待處理' ? 'selected' : ''}>待處理</option>
                         <option ${o.status === '已報價' ? 'selected' : ''}>已報價</option>
                         <option ${o.status === '已出貨' ? 'selected' : ''}>已出貨</option>
                         <option ${o.status === '已結案' ? 'selected' : ''}>已結案</option>
                       </select>
                     </div>
-                    <div class="text-[11px] text-neutral-600">${items.map(i => `[${escapeHtml(i.code)}] ${escapeHtml(i.name)} ×${i.qty}`).join('、') || '無明細'}</div>
+                    <div class="text-[11px] text-neutral-600">${items.map(i => `[${escapeHtml(i.code)}] ${escapeHtml(i.name)} ×${i.qty}`).join('、') || escapeHtml(o.summary || '無明細')}</div>
                     <div class="text-[10px] text-neutral-400">時間：${escapeHtml(o.createdAt)}｜備註：${escapeHtml(o.note || '無')}</div>
                   </div>
                 `;
-              }).join('') : '<div class="text-center text-neutral-400 py-8">目前尚無線上詢價訂單</div>'}
+              }).join('') : '<div class="text-center text-neutral-400 py-8">目前尚無線上結單資料</div>'}
             </div>
           </div>
 
@@ -2099,9 +2139,6 @@
       `;
     }
 
-    // =========================================================================
-    // 8. 後台操作函式
-    // =========================================================================
     function openProductEditor(code) {
       const ms = document.getElementById('pe-main-cat');
       ms.innerHTML = CATEGORY_TREE.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
@@ -2385,14 +2422,14 @@
       if (o) o.status = status;
       if (isCloudConnected) {
         const res = await gasPost({ action: 'updateOrderStatus', auth: adminAuth, orderId, status });
-        if (res && res.ok) showToast('訂單狀態已更新');
+        if (res && res.ok) showToast('結單狀態已更新');
       }
     }
     function downloadCsv(name, rows) {
       const blob = new Blob(['\uFEFF' + rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
     }
-    function exportOrdersCsv() { downloadCsv('禾禾園詢價訂單.csv', [['單號', '時間', '公司', '聯絡人', '電話', '狀態', '備註'], ...ordersDB.map(o => [o.orderId, o.createdAt, o.companyName, o.customerName, o.phone, o.status, o.note])]); }
+    function exportOrdersCsv() { downloadCsv('禾禾園結單列表.csv', [['單號', '時間', '公司', '聯絡人', '電話', '狀態', '備註'], ...ordersDB.map(o => [o.orderId, o.createdAt, o.companyName, o.customerName, o.phone, o.status, o.note])]); }
     function exportMembersCsv() { downloadCsv('禾禾園會員名單.csv', [['會員編號', '公司', '聯絡人', '電話', '統編', 'Email', '地址'], ...membersDB.map(m => [m.memberId, m.companyName, m.name, m.phone, m.taxId, m.email, m.address])]); }
 
     async function saveAdminAccount() {
@@ -2416,9 +2453,6 @@
       } catch (e) { showToast('連線失敗：' + e.message); }
     }
 
-    // =========================================================================
-    // 9. 啟動初始化
-    // =========================================================================
     async function initStorefront() {
       renderMemberHeaderBadge();
       applyMemberToInquiryForm();
