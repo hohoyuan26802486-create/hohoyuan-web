@@ -423,7 +423,6 @@
   <div id="admin-studio-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-2 sm:p-4 bg-black/50">
     <div onclick="closeAdminStudio()" class="fixed inset-0"></div>
     <div class="relative z-10 h-[88vh] min-h-[560px] w-[95vw] max-w-6xl flex flex-col overflow-hidden bg-white rounded-2xl shadow-2xl border border-brand-border">
-      <!-- 固定頂部列 -->
       <div class="shrink-0 bg-white border-b border-brand-border px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-bold text-brand-ink flex flex-wrap items-center gap-2">
@@ -441,7 +440,6 @@
         </div>
       </div>
 
-      <!-- 固定 5 分頁列 -->
       <div class="shrink-0 bg-white border-b border-brand-border px-5 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-bold">
         <button id="adm-tab-products" type="button" onclick="switchAdminTab('products')" class="px-3.5 py-2 rounded-xl bg-brand-forest text-white whitespace-nowrap">商品與版面管理</button>
         <button id="adm-tab-banners" type="button" onclick="switchAdminTab('banners')" class="px-3.5 py-2 rounded-xl bg-brand-cream text-neutral-700 whitespace-nowrap">主視覺與促銷 DM</button>
@@ -450,7 +448,6 @@
         <button id="adm-tab-admins" type="button" onclick="switchAdminTab('admins')" class="px-3.5 py-2 rounded-xl bg-brand-cream text-neutral-700 whitespace-nowrap">權限與帳號管理</button>
       </div>
 
-      <!-- 單一可捲動動態內容容器 -->
       <div id="admin-tab-content" class="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 bg-[#FAF7F2] text-xs"></div>
     </div>
   </div>
@@ -967,11 +964,16 @@
 
         return `
           <article class="group flex flex-col">
-            <div onclick="openProductDetailModal('${escapeHtml(p.code)}')" class="relative aspect-square bg-white border border-brand-border rounded-2xl overflow-hidden flex items-center justify-center p-3 cursor-pointer group-hover:border-brand-forest/50 transition">
-              ${badges.length ? `<div class="absolute top-2 left-2 z-10 flex flex-wrap gap-1">${badges.join('')}</div>` : ''}
-              ${p.imageUrl
-                ? `<img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain group-hover:scale-105 transition duration-300" />`
-                : `<div class="text-center text-neutral-300 space-y-1"><i class="fa-solid fa-box-open text-3xl"></i><div class="text-[10px] font-mono">${escapeHtml(p.code)}</div></div>`}
+            <div class="relative aspect-square bg-white border border-brand-border rounded-2xl overflow-hidden flex items-center justify-center p-3 group-hover:border-brand-forest/50 transition">
+              <div onclick="openProductDetailModal('${escapeHtml(p.code)}')" class="w-full h-full flex items-center justify-center cursor-pointer">
+                ${badges.length ? `<div class="absolute top-2 left-2 z-10 flex flex-wrap gap-1">${badges.join('')}</div>` : ''}
+                ${p.imageUrl
+                  ? `<img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain group-hover:scale-105 transition duration-300" />`
+                  : `<div class="text-center text-neutral-300 space-y-1"><i class="fa-solid fa-box-open text-3xl"></i><div class="text-[10px] font-mono">${escapeHtml(p.code)}</div></div>`}
+              </div>
+              <button type="button" onclick="quickAddAndOpenCart('${escapeHtml(p.code)}')" title="加入並開啟購物車" aria-label="加入並開啟購物車" class="absolute bottom-2.5 right-2.5 z-10 w-9 h-9 rounded-full bg-white/95 hover:bg-brand-forest text-brand-ink hover:text-white border border-brand-border shadow-md flex items-center justify-center transition active:scale-95">
+                <i class="fa-solid fa-cart-plus text-xs"></i>
+              </button>
             </div>
             <div class="pt-2.5 flex-1 flex flex-col justify-between space-y-1.5">
               <div>
@@ -1042,6 +1044,15 @@
       cartMap.set(code, cur);
       renderCart();
       showToast(`已加入詢價清單：${p.name}`);
+    }
+    function quickAddAndOpenCart(code) {
+      const p = productsDB.find(x => x.code === code);
+      if (!p) return;
+      const cur = cartMap.get(code) || { ...p, qty: 0 };
+      cur.qty += 1;
+      cartMap.set(code, cur);
+      renderCart();
+      openCartDrawer();
     }
     function updateCartQty(code, delta) {
       const item = cartMap.get(code);
