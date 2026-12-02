@@ -54,7 +54,6 @@
   <!-- 1. 置頂純白極簡導覽列 -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-brand-border">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 xl:gap-3">
-      <!-- 左側：森林綠圓形外框貨車徽章 + 完整公司名稱 -->
       <a href="#top" onclick="resetCatalogFilter()" class="flex items-center gap-2 sm:gap-2.5 shrink-0 group">
         <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 border-brand-forest text-brand-forest flex items-center justify-center shrink-0 group-hover:bg-brand-forest group-hover:text-white transition">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -65,12 +64,11 @@
           </svg>
         </div>
         <div class="leading-tight">
-          <div class="font-bold text-[13px] sm:text-sm xl:text-[15px] tracking-tight text-brand-ink whitespace-nowrap">禾禾園國際貿易有限公司</div>
+          <div id="header-company-name" class="font-bold text-[13px] sm:text-sm xl:text-[15px] tracking-tight text-brand-ink whitespace-nowrap">禾禾園國際貿易有限公司</div>
           <div class="text-[10px] font-bold tracking-[0.14em] text-brand-orange uppercase whitespace-nowrap">HOHOYUAN LOGISTICS</div>
         </div>
       </a>
 
-      <!-- 中間（桌機）：清爽水平導覽連結 -->
       <nav class="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[12px] xl:text-[13px] font-medium text-neutral-600 whitespace-nowrap">
         <a href="#service-section" class="hover:text-brand-forest transition">關於禾禾園</a>
         <a href="#dm-section" class="hover:text-brand-forest transition">最新消息</a>
@@ -83,7 +81,6 @@
         <a href="#contact-section" class="hover:text-brand-forest transition">聯絡我們</a>
       </nav>
 
-      <!-- 右側：極簡細線圖示 -->
       <div class="flex items-center gap-1.5 sm:gap-2.5 text-neutral-700 shrink-0">
         <button type="button" onclick="focusSearchInput()" aria-label="搜尋商品" class="w-9 h-9 rounded-full hover:bg-brand-cream flex items-center justify-center transition">
           <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -119,7 +116,7 @@
   <main id="top" class="flex-1">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6 sm:space-y-8">
 
-      <!-- 2. 主視覺輪播區（3 張暖米白高質感編輯風卡片） -->
+      <!-- 2. 主視覺輪播區 -->
       <section id="hero-section" class="hero-card relative overflow-hidden">
         <div class="absolute inset-0 pointer-events-none">
           <img id="hero-bg-img" src="" alt="" class="hidden w-full h-full object-cover opacity-25 transition-opacity duration-500" />
@@ -158,10 +155,10 @@
         <div id="dm-carousel-row" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
       </section>
 
-      <!-- 4. 編輯風服務特色區塊 -->
+      <!-- 4. 編輯風服務特色區塊（同步顯示配送範圍與滿額運費規定） -->
       <section id="service-section" class="bg-brand-cream rounded-[20px] border border-brand-border px-6 py-8 sm:py-10">
-        <div class="max-w-4xl mx-auto grid md:grid-cols-12 gap-6 items-center">
-          <div class="md:col-span-5 flex flex-col items-center text-center">
+        <div class="max-w-5xl mx-auto grid md:grid-cols-12 gap-6 items-center">
+          <div class="md:col-span-4 flex flex-col items-center text-center">
             <p class="text-xs font-bold text-brand-orange tracking-wider mb-1">一起讓開店變得簡單吧！</p>
             <h2 class="font-serif text-2xl sm:text-3xl font-bold text-brand-forest tracking-tight mb-3">HOHOYUAN OPEN</h2>
             <svg class="w-48 h-28 text-brand-forest" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -176,22 +173,31 @@
               <circle cx="202" cy="120" r="5" fill="#FAF7F2" />
             </svg>
           </div>
-          <div class="md:col-span-7 space-y-3 text-center md:text-left">
+          <div class="md:col-span-8 space-y-3 text-center md:text-left">
             <p class="text-xs sm:text-sm text-neutral-600 leading-relaxed">
-              讓禾禾園成為您餐飲創業與穩定營運的好夥伴！從中西點調料、烘焙原料到冷凍常備品，樹林總倉穩定供貨、準點送達。
+              讓禾禾園成為您餐飲創業與穩定營運的好夥伴！從中西點調料、烘焙原料到冷凍常備品，穩定供貨、準點送達。
             </p>
-            <div class="flex flex-wrap gap-2.5 pt-1 justify-center md:justify-start">
-              <span class="px-4 py-2 rounded-full border border-brand-forest/40 bg-white/80 text-brand-forest text-xs font-bold">客製化報價服務</span>
-              <span class="px-4 py-2 rounded-full border border-brand-forest/40 bg-white/80 text-brand-forest text-xs font-bold">專業客服對接訂單</span>
-              <span class="px-4 py-2 rounded-full border border-brand-forest/40 bg-white/80 text-brand-forest text-xs font-bold">大台北與雙北專業車隊直送</span>
+            <div class="grid sm:grid-cols-2 gap-2.5 text-left text-xs">
+              <div class="p-3 rounded-xl bg-white/90 border border-brand-border">
+                <div class="font-bold text-brand-forest mb-1"><i class="fa-solid fa-truck-fast mr-1 text-brand-orange"></i>配送範圍</div>
+                <div id="service-delivery-area" class="text-neutral-600 leading-relaxed">大台北與雙北專業車隊直送（新北市樹林區出發）</div>
+              </div>
+              <div class="p-3 rounded-xl bg-white/90 border border-brand-border">
+                <div class="font-bold text-brand-forest mb-1"><i class="fa-solid fa-coins mr-1 text-brand-orange"></i>滿額與運費規定</div>
+                <div id="service-shipping-rule" class="text-neutral-600 leading-relaxed">單筆滿 $3,000 免運；未滿酌收運費 $150</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1 justify-center md:justify-start">
+              <span class="px-3.5 py-1.5 rounded-full border border-brand-forest/40 bg-white/80 text-brand-forest text-xs font-bold">客製化報價服務</span>
+              <span class="px-3.5 py-1.5 rounded-full border border-brand-forest/40 bg-white/80 text-brand-forest text-xs font-bold">專業客服對接訂單</span>
+              <span id="service-hours-badge" class="px-3.5 py-1.5 rounded-full border border-brand-forest/40 bg-white/80 text-brand-forest text-xs font-bold">週一至週六 08:00–18:00</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 5. 主商品目錄舞台（左側分類欄 + 右側商品格） -->
+      <!-- 5. 主商品目錄舞台 -->
       <section id="catalog-section" class="pt-2 grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        <!-- 桌機左側分類清單 -->
         <aside class="hidden lg:block lg:col-span-3 sticky top-20 space-y-4">
           <div class="bg-white border-r border-brand-border pr-5">
             <div class="pb-3 mb-2 border-b border-brand-border flex items-center justify-between">
@@ -202,7 +208,6 @@
           </div>
         </aside>
 
-        <!-- 右側主商品舞台 -->
         <div class="lg:col-span-9 space-y-4">
           <div class="space-y-3 border-b border-brand-border pb-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -226,20 +231,16 @@
               </div>
             </div>
 
-            <!-- 手機版分類膠囊 -->
             <div id="mobile-cat-pills" class="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar pt-1"></div>
           </div>
 
-          <!-- 商品網格 -->
           <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-7"></div>
 
-          <!-- 空狀態 -->
           <div id="catalog-empty" class="hidden py-14 text-center space-y-2 border border-brand-border rounded-2xl bg-brand-cream/40">
             <p class="text-sm font-bold text-neutral-700">找不到符合條件的商品</p>
             <button type="button" onclick="resetCatalogFilter()" class="text-xs font-bold text-brand-forest hover:underline">清除篩選，查看全館商品</button>
           </div>
 
-          <!-- 分頁列 -->
           <div id="pagination-bar" class="hidden pt-6 flex items-center justify-center gap-2 text-xs"></div>
         </div>
       </section>
@@ -247,39 +248,40 @@
     </div>
   </main>
 
-  <!-- 6. 清爽頁尾 -->
+  <!-- 6. 清爽頁尾（同步後台公司資訊與配送規定） -->
   <footer id="contact-section" class="bg-brand-cream border-t border-brand-border mt-12 py-10 text-xs text-neutral-600">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
       <div class="space-y-1.5">
-        <div class="font-bold text-sm text-brand-ink">禾禾園國際貿易有限公司</div>
+        <div id="footer-company-name" class="font-bold text-sm text-brand-ink">禾禾園國際貿易有限公司</div>
         <div class="text-[10px] font-bold tracking-widest text-brand-orange">HOHOYUAN LOGISTICS</div>
-        <p class="text-neutral-500 leading-relaxed">專業餐飲原物料批發與多溫層物流配送商。</p>
+        <p id="footer-shipping-note" class="text-neutral-500 leading-relaxed">單筆滿 $3,000 免運；未滿酌收運費 $150</p>
       </div>
       <div class="space-y-1">
-        <div class="font-bold text-brand-ink">公司地址</div>
-        <p>新北市樹林區柑園街一段196-13號</p>
+        <div class="font-bold text-brand-ink">公司地址與配送範圍</div>
+        <p id="footer-address">新北市樹林區柑園街一段196-13號</p>
+        <p id="footer-delivery-area" class="text-[11px] text-neutral-500">大台北與雙北專業車隊直送（新北市樹林區出發）</p>
       </div>
       <div class="space-y-1">
         <div class="font-bold text-brand-ink">聯絡電話與傳真</div>
-        <p>電話：02-2680-2486</p>
-        <p>傳真：02-2680-2488</p>
+        <p id="footer-phone">電話：02-2680-2486</p>
+        <p id="footer-fax">傳真：02-2680-2488</p>
       </div>
       <div class="space-y-1.5">
         <div class="font-bold text-brand-ink">官方 LINE 洽詢</div>
-        <p class="text-brand-forest font-bold">@890wgfir</p>
+        <p id="footer-line" class="text-brand-forest font-bold">@890wgfir</p>
         <p class="text-brand-orange font-medium">大量或商用客戶請洽詢價格</p>
       </div>
     </div>
   </footer>
 
-  <!-- 7. 右側邊緣懸浮快捷按鈕（⚙ 後台 + LINE + TOP） -->
+  <!-- 7. 右側邊緣懸浮快捷按鈕 -->
   <div class="fixed bottom-5 right-3 sm:right-5 z-40 flex flex-col items-end gap-2">
     <button type="button" onclick="openAdminGate('products')" class="px-3.5 py-2 rounded-full bg-white hover:bg-brand-cream text-brand-ink text-xs font-bold border border-brand-border shadow-md flex items-center gap-1.5 transition">
       <i class="fa-solid fa-gear text-brand-orange"></i>
       <span>後台</span>
     </button>
     <div class="bg-white border border-brand-border rounded-xl shadow-md overflow-hidden flex flex-col divide-y divide-brand-border">
-      <a href="https://line.me/R/ti/p/@890wgfir" target="_blank" rel="noopener noreferrer" aria-label="官方 LINE" class="w-11 h-11 flex items-center justify-center text-brand-ink hover:bg-brand-cream transition">
+      <a id="floating-line-link" href="https://line.me/R/ti/p/@890wgfir" target="_blank" rel="noopener noreferrer" aria-label="官方 LINE" class="w-11 h-11 flex items-center justify-center text-brand-ink hover:bg-brand-cream transition">
         <i class="fa-brands fa-line text-xl text-brand-ink"></i>
       </a>
       <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="回到頂部" class="w-11 h-11 flex flex-col items-center justify-center text-[10px] font-bold text-neutral-500 hover:bg-brand-cream hover:text-brand-ink transition">
@@ -333,24 +335,32 @@
     </div>
   </div>
 
-  <!-- 詢價清單抽屜 -->
+  <!-- 詢價清單抽屜（含滿額免運與運費試算顯示） -->
   <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
     <div onclick="closeCartDrawer()" class="fixed inset-0 bg-black/40"></div>
     <aside class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col z-10">
       <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between">
         <div>
           <h3 class="font-bold text-base text-brand-ink">禾禾園線上詢價清單</h3>
-          <p class="text-[11px] text-neutral-500">送出後即時同步至 Google 試算表後台</p>
+          <p id="cart-shipping-banner" class="text-[11px] text-brand-forest font-medium">單筆滿 $3,000 免運；未滿酌收運費 $150</p>
         </div>
         <button type="button" onclick="closeCartDrawer()" class="w-8 h-8 rounded-full hover:bg-brand-cream text-neutral-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="cart-items-list" class="flex-1 overflow-y-auto p-4 space-y-2.5 text-xs"></div>
-      <div class="p-4 border-t border-brand-border bg-brand-cream/60 space-y-2.5 text-xs">
-        <div class="flex items-center justify-between font-bold text-sm">
-          <span>預估小計</span>
-          <span id="cart-subtotal" class="text-brand-orange">$0</span>
+      <div class="p-4 border-t border-brand-border bg-brand-cream/60 space-y-2 text-xs">
+        <div class="flex items-center justify-between text-neutral-600">
+          <span>商品小計</span>
+          <span id="cart-subtotal" class="font-bold text-brand-ink">$0</span>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="flex items-center justify-between text-neutral-600">
+          <span>預估運費</span>
+          <span id="cart-shipping-fee" class="font-bold text-brand-forest">$0</span>
+        </div>
+        <div class="flex items-center justify-between font-bold text-sm pt-1 border-t border-brand-border/70">
+          <span>預估含運總計</span>
+          <span id="cart-grand-total" class="text-brand-orange">$0</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
           <input id="inq-company" type="text" placeholder="店家／公司名稱 *" class="px-3 py-2 rounded-xl border border-brand-border bg-white" />
           <input id="inq-contact" type="text" placeholder="聯絡人 *" class="px-3 py-2 rounded-xl border border-brand-border bg-white" />
         </div>
@@ -419,7 +429,7 @@
     </div>
   </div>
 
-  <!-- 後台管理中心 -->
+  <!-- 後台管理中心（6 分頁） -->
   <div id="admin-studio-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-2 sm:p-4 bg-black/50">
     <div onclick="closeAdminStudio()" class="fixed inset-0"></div>
     <div class="relative z-10 h-[88vh] min-h-[560px] w-[95vw] max-w-6xl flex flex-col overflow-hidden bg-white rounded-2xl shadow-2xl border border-brand-border">
@@ -444,6 +454,7 @@
         <button id="adm-tab-products" type="button" onclick="switchAdminTab('products')" class="px-3.5 py-2 rounded-xl bg-brand-forest text-white whitespace-nowrap">商品與版面管理</button>
         <button id="adm-tab-banners" type="button" onclick="switchAdminTab('banners')" class="px-3.5 py-2 rounded-xl bg-brand-cream text-neutral-700 whitespace-nowrap">主視覺與促銷 DM</button>
         <button id="adm-tab-imageSpecs" type="button" onclick="switchAdminTab('imageSpecs')" class="px-3.5 py-2 rounded-xl bg-brand-cream text-neutral-700 whitespace-nowrap">圖片規格設定</button>
+        <button id="adm-tab-company" type="button" onclick="switchAdminTab('company')" class="px-3.5 py-2 rounded-xl bg-brand-cream text-neutral-700 whitespace-nowrap">公司與配送設定</button>
         <button id="adm-tab-orders" type="button" onclick="switchAdminTab('orders')" class="px-3.5 py-2 rounded-xl bg-brand-cream text-neutral-700 whitespace-nowrap">訂單與會員數據</button>
         <button id="adm-tab-admins" type="button" onclick="switchAdminTab('admins')" class="px-3.5 py-2 rounded-xl bg-brand-cream text-neutral-700 whitespace-nowrap">權限與帳號管理</button>
       </div>
@@ -561,6 +572,16 @@
       imgDmHeight: 540,
       imgFitMode: 'contain',
       imgQuality: 0.82,
+      companyName: '禾禾園國際貿易有限公司',
+      companyAddress: '新北市樹林區柑園街一段196-13號',
+      companyPhone: '02-2680-2486',
+      companyFax: '02-2680-2488',
+      companyLine: '@890wgfir',
+      businessHours: '週一至週六 08:00–18:00',
+      deliveryArea: '大台北與雙北專業車隊直送（新北市樹林區出發）',
+      freeShippingThreshold: 3000,
+      shippingFee: 150,
+      shippingRuleNote: '單筆滿 $3,000 免運；未滿酌收運費 $150（偏遠或低溫專車另行確認）',
     };
 
     // =========================================================================
@@ -596,7 +617,7 @@
     const cartMap = new Map();
 
     // =========================================================================
-    // 3. 工具函式（API、定價、圖片壓縮引擎、吐司）
+    // 3. 工具函式
     // =========================================================================
     function showToast(msg) {
       const el = document.getElementById('toast-banner');
@@ -673,6 +694,38 @@
       } else {
         el.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
         el.innerHTML = '<i class="fa-solid fa-laptop mr-1"></i>本機預覽模式（離線）';
+      }
+    }
+
+    // 同步公司資訊、配送範圍與滿額運費規定到前台
+    function renderCompanyAndShippingInfo() {
+      const cName = settingsDB.companyName || DEFAULT_SETTINGS.companyName;
+      const cAddr = settingsDB.companyAddress || DEFAULT_SETTINGS.companyAddress;
+      const cPhone = settingsDB.companyPhone || DEFAULT_SETTINGS.companyPhone;
+      const cFax = settingsDB.companyFax || DEFAULT_SETTINGS.companyFax;
+      const cLine = settingsDB.companyLine || DEFAULT_SETTINGS.companyLine;
+      const bHours = settingsDB.businessHours || DEFAULT_SETTINGS.businessHours;
+      const dArea = settingsDB.deliveryArea || DEFAULT_SETTINGS.deliveryArea;
+      const ruleNote = settingsDB.shippingRuleNote || DEFAULT_SETTINGS.shippingRuleNote;
+
+      const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setText('header-company-name', cName);
+      setText('footer-company-name', cName);
+      setText('footer-address', cAddr);
+      setText('footer-phone', `電話：${cPhone}`);
+      setText('footer-fax', `傳真：${cFax}`);
+      setText('footer-line', cLine);
+      setText('footer-delivery-area', dArea);
+      setText('footer-shipping-note', ruleNote);
+      setText('service-delivery-area', dArea);
+      setText('service-shipping-rule', ruleNote);
+      setText('service-hours-badge', bHours);
+      setText('cart-shipping-banner', ruleNote);
+
+      const lineCode = cLine.replace(/^@/, '');
+      const lineLink = document.getElementById('floating-line-link');
+      if (lineLink && lineCode) {
+        lineLink.href = `https://line.me/R/ti/p/@${encodeURIComponent(lineCode)}`;
       }
     }
 
@@ -760,7 +813,7 @@
     }
 
     // =========================================================================
-    // 4. 前台渲染（主視覺輪播、促銷 DM、左側分類、商品網格、購物車）
+    // 4. 前台渲染
     // =========================================================================
     function getHeroSlides() {
       const list = bannersDB.filter(b => b.type === 'hero' && toBool(b.active, true)).sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
@@ -1035,7 +1088,7 @@
     }
     function closeProductDetailModal() { document.getElementById('product-detail-modal').classList.add('hidden'); }
 
-    // 詢價車
+    // 詢價車與滿額運費試算
     function addToCart(code, qty) {
       const p = productsDB.find(x => x.code === code);
       if (!p) return;
@@ -1061,13 +1114,26 @@
       if (item.qty <= 0) cartMap.delete(code);
       renderCart();
     }
+    function getShippingCalculation(subtotal) {
+      const threshold = Number(settingsDB.freeShippingThreshold) || 0;
+      const fee = Number(settingsDB.shippingFee) || 0;
+      if (subtotal <= 0) return { fee: 0, text: '$0' };
+      if (threshold > 0 && subtotal >= threshold) return { fee: 0, text: '免運費' };
+      if (fee > 0) return { fee, text: `$${fee.toLocaleString()}` };
+      return { fee: 0, text: '洽詢確認' };
+    }
     function renderCart() {
       let totalQty = 0;
       let totalAmt = 0;
       const items = Array.from(cartMap.values());
       items.forEach(i => { totalQty += i.qty; totalAmt += (i.price || 0) * i.qty; });
+      const ship = getShippingCalculation(totalAmt);
+      const grand = totalAmt + ship.fee;
+
       document.getElementById('header-cart-count').textContent = String(totalQty);
-      document.getElementById('cart-subtotal').textContent = totalAmt > 0 ? `$${totalAmt.toLocaleString()}` : '待專員報價';
+      document.getElementById('cart-subtotal').textContent = totalAmt > 0 ? `$${totalAmt.toLocaleString()}` : '$0';
+      document.getElementById('cart-shipping-fee').textContent = ship.text;
+      document.getElementById('cart-grand-total').textContent = grand > 0 ? `$${grand.toLocaleString()}` : '待專員報價';
 
       const box = document.getElementById('cart-items-list');
       box.innerHTML = items.length ? items.map(i => `
@@ -1090,14 +1156,18 @@
     function copyInquiryText() {
       const items = Array.from(cartMap.values());
       if (!items.length) return showToast('詢價清單為空');
-      const text = `【禾禾園線上詢價單】\n` + items.map(i => `• [${i.code}] ${i.name} × ${i.qty}${i.unit}`).join('\n');
+      const subtotal = items.reduce((s, i) => s + (i.price || 0) * i.qty, 0);
+      const ship = getShippingCalculation(subtotal);
+      const text = `【禾禾園線上詢價單】\n` +
+        items.map(i => `• [${i.code}] ${i.name} × ${i.qty}${i.unit}`).join('\n') +
+        `\n商品小計：$${subtotal.toLocaleString()}｜運費：${ship.text}`;
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast('已複製詢價明細，請貼上至官方 LINE @890wgfir');
+      showToast(`已複製詢價明細，請貼上至官方 LINE ${settingsDB.companyLine || '@890wgfir'}`);
     }
 
     async function submitInquiryToCloud() {
@@ -1110,12 +1180,14 @@
       const note = document.getElementById('inq-note').value.trim();
       if (!companyName || !customerName || !phone) return showToast('請填寫公司名稱、聯絡人與電話');
 
-      const totalAmount = items.reduce((s, i) => s + (i.price || 0) * i.qty, 0);
+      const subtotal = items.reduce((s, i) => s + (i.price || 0) * i.qty, 0);
+      const ship = getShippingCalculation(subtotal);
+      const totalAmount = subtotal + ship.fee;
       showToast('正在送出詢價單至 Google 試算表...');
       try {
         const res = await gasPost({
           action: 'submitOrder',
-          data: { companyName, customerName, phone, lineId, note, totalAmount, items: items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price })) },
+          data: { companyName, customerName, phone, lineId, note: `${note} [運費:${ship.text}]`.trim(), totalAmount, items: items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price })) },
         });
         if (res && res.ok) {
           cartMap.clear();
@@ -1172,7 +1244,7 @@
     function closeRightNavDrawer() { document.getElementById('right-nav-drawer').classList.add('hidden'); }
 
     // =========================================================================
-    // 5. 後台權限驗證與 5 大分頁動態渲染
+    // 5. 後台權限驗證與 6 大分頁動態渲染
     // =========================================================================
     function openAdminGate(targetTab = 'products') {
       pendingAdminTab = targetTab;
@@ -1266,9 +1338,11 @@
           membersDB = Array.isArray(res.members) ? res.members : [];
           if (Array.isArray(res.admins) && res.admins.length > 0) adminsDB = res.admins;
 
+          renderCompanyAndShippingInfo();
           renderHero();
           renderDmRow();
           renderCatalog();
+          renderCart();
           renderActiveAdminTab();
         }
       } catch (e) {
@@ -1278,7 +1352,7 @@
 
     function switchAdminTab(tab) {
       activeAdminTab = tab;
-      ['products', 'banners', 'imageSpecs', 'orders', 'admins'].forEach(t => {
+      ['products', 'banners', 'imageSpecs', 'company', 'orders', 'admins'].forEach(t => {
         const btn = document.getElementById(`adm-tab-${t}`);
         if (btn) {
           btn.className = t === tab
@@ -1296,6 +1370,7 @@
         if (activeAdminTab === 'products') renderProductsTab(container);
         else if (activeAdminTab === 'banners') renderBannersTab(container);
         else if (activeAdminTab === 'imageSpecs') renderImageSpecsTab(container);
+        else if (activeAdminTab === 'company') renderCompanyTab(container);
         else if (activeAdminTab === 'orders') renderOrdersTab(container);
         else if (activeAdminTab === 'admins') renderAdminsTab(container);
       } catch (err) {
@@ -1527,7 +1602,50 @@
       `;
     }
 
-    // --- Tab 4: 訂單與會員數據 ---
+    // --- Tab 4: 公司與配送設定 ---
+    function renderCompanyTab(container) {
+      container.innerHTML = `
+        <div class="bg-white p-5 rounded-2xl border border-brand-border space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-brand-ink">公司相關資訊、配送範圍與滿額運費規定</h3>
+              <p class="text-[11px] text-neutral-500">儲存後會即時套用到官網服務區塊、詢價單運費試算與頁尾聯絡資訊。</p>
+            </div>
+            <button type="button" onclick="saveCompanySettingsToCloud()" class="px-4 py-2 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold">
+              <i class="fa-solid fa-cloud-arrow-up mr-1"></i>儲存設定至雲端
+            </button>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-brand-cream/70 border border-brand-border space-y-3">
+              <div class="font-bold text-brand-forest">一、公司基本聯絡資訊</div>
+              <div><label class="block font-bold mb-1">公司名稱</label><input id="cfg-company-name" type="text" value="${escapeHtml(settingsDB.companyName)}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" /></div>
+              <div><label class="block font-bold mb-1">公司地址</label><input id="cfg-company-address" type="text" value="${escapeHtml(settingsDB.companyAddress)}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" /></div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div><label class="block font-bold mb-1">聯絡電話</label><input id="cfg-company-phone" type="text" value="${escapeHtml(settingsDB.companyPhone)}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" /></div>
+                <div><label class="block font-bold mb-1">傳真號碼</label><input id="cfg-company-fax" type="text" value="${escapeHtml(settingsDB.companyFax)}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" /></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div><label class="block font-bold mb-1">官方 LINE ID</label><input id="cfg-company-line" type="text" value="${escapeHtml(settingsDB.companyLine)}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" /></div>
+                <div><label class="block font-bold mb-1">營業時間</label><input id="cfg-business-hours" type="text" value="${escapeHtml(settingsDB.businessHours)}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white" /></div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-brand-cream/70 border border-brand-border space-y-3">
+              <div class="font-bold text-brand-orange">二、配送範圍與滿額／運費規定</div>
+              <div><label class="block font-bold mb-1">配送範圍說明</label><textarea id="cfg-delivery-area" rows="2" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white">${escapeHtml(settingsDB.deliveryArea)}</textarea></div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div><label class="block font-bold mb-1">免運門檻金額 (元)</label><input id="cfg-free-threshold" type="number" min="0" step="100" value="${Number(settingsDB.freeShippingThreshold) || 0}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white font-mono" /></div>
+                <div><label class="block font-bold mb-1">未滿門檻運費 (元)</label><input id="cfg-shipping-fee" type="number" min="0" step="10" value="${Number(settingsDB.shippingFee) || 0}" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white font-mono" /></div>
+              </div>
+              <div><label class="block font-bold mb-1">前台顯示之滿額／運費規定文字</label><textarea id="cfg-shipping-note" rows="2" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-white">${escapeHtml(settingsDB.shippingRuleNote)}</textarea></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- Tab 5: 訂單與會員數據 ---
     function renderOrdersTab(container) {
       container.innerHTML = `
         <div class="space-y-5">
@@ -1579,7 +1697,7 @@
       `;
     }
 
-    // --- Tab 5: 權限與帳號管理 ---
+    // --- Tab 6: 權限與帳號管理 ---
     function renderAdminsTab(container) {
       container.innerHTML = `
         <div class="grid md:grid-cols-2 gap-5">
@@ -1611,7 +1729,7 @@
     }
 
     // =========================================================================
-    // 6. 後台操作函式（商品、主視覺/DM、規格、訂單、帳號）
+    // 6. 後台操作函式
     // =========================================================================
     function openProductEditor(code) {
       const ms = document.getElementById('pe-main-cat');
@@ -1795,7 +1913,7 @@
       await saveAllBannersToCloud();
     }
 
-    // 圖片規格與測試
+    // 圖片規格與公司配送設定
     function applySettingsFromMap(map) {
       if (!map) return;
       if (map.pageSize) settingsDB.pageSize = Number(map.pageSize) || 12;
@@ -1803,7 +1921,14 @@
       if (map.imgHeroSize) { settingsDB.imgHeroWidth = Number(map.imgHeroSize); settingsDB.imgHeroHeight = Math.round(Number(map.imgHeroSize) * 9 / 16); }
       if (map.imgDmSize) { settingsDB.imgDmWidth = Number(map.imgDmSize); settingsDB.imgDmHeight = Math.round(Number(map.imgDmSize) * 9 / 16); }
       if (map.imgQuality) settingsDB.imgQuality = Number(map.imgQuality) || 0.82;
+
+      ['companyName', 'companyAddress', 'companyPhone', 'companyFax', 'companyLine', 'businessHours', 'deliveryArea', 'shippingRuleNote'].forEach(k => {
+        if (map[k] !== undefined && map[k] !== '') settingsDB[k] = String(map[k]);
+      });
+      if (map.freeShippingThreshold !== undefined && map.freeShippingThreshold !== '') settingsDB.freeShippingThreshold = Number(map.freeShippingThreshold) || 0;
+      if (map.shippingFee !== undefined && map.shippingFee !== '') settingsDB.shippingFee = Number(map.shippingFee) || 0;
     }
+
     async function saveImageSpecsToCloud() {
       settingsDB.imgProductWidth = Number(document.getElementById('spec-pw').value) || 600;
       settingsDB.imgProductHeight = Number(document.getElementById('spec-ph').value) || 600;
@@ -1831,6 +1956,51 @@
         showToast('設定已套用');
       }
     }
+
+    async function saveCompanySettingsToCloud() {
+      settingsDB.companyName = document.getElementById('cfg-company-name').value.trim() || DEFAULT_SETTINGS.companyName;
+      settingsDB.companyAddress = document.getElementById('cfg-company-address').value.trim();
+      settingsDB.companyPhone = document.getElementById('cfg-company-phone').value.trim();
+      settingsDB.companyFax = document.getElementById('cfg-company-fax').value.trim();
+      settingsDB.companyLine = document.getElementById('cfg-company-line').value.trim();
+      settingsDB.businessHours = document.getElementById('cfg-business-hours').value.trim();
+      settingsDB.deliveryArea = document.getElementById('cfg-delivery-area').value.trim();
+      settingsDB.freeShippingThreshold = Number(document.getElementById('cfg-free-threshold').value) || 0;
+      settingsDB.shippingFee = Number(document.getElementById('cfg-shipping-fee').value) || 0;
+      settingsDB.shippingRuleNote = document.getElementById('cfg-shipping-note').value.trim();
+
+      renderCompanyAndShippingInfo();
+      renderCart();
+
+      if (isCloudConnected) {
+        showToast('正在儲存公司與配送設定至 Google 試算表...');
+        try {
+          const res = await gasPost({
+            action: 'saveSettings',
+            auth: adminAuth,
+            settings: {
+              companyName: settingsDB.companyName,
+              companyAddress: settingsDB.companyAddress,
+              companyPhone: settingsDB.companyPhone,
+              companyFax: settingsDB.companyFax,
+              companyLine: settingsDB.companyLine,
+              businessHours: settingsDB.businessHours,
+              deliveryArea: settingsDB.deliveryArea,
+              freeShippingThreshold: String(settingsDB.freeShippingThreshold),
+              shippingFee: String(settingsDB.shippingFee),
+              shippingRuleNote: settingsDB.shippingRuleNote,
+            },
+          });
+          if (res && res.ok) showToast('公司資訊與配送運費規定已同步至雲端與前台！');
+          else showToast((res && res.error) || '已於前台套用');
+        } catch (e) {
+          showToast('已於前台套用（雲端同步失敗：' + e.message + '）');
+        }
+      } else {
+        showToast('已於本機前台套用');
+      }
+    }
+
     async function runTestCompression(input) {
       const f = input.files && input.files[0];
       if (!f) return;
@@ -1882,6 +2052,7 @@
     // 7. 啟動初始化
     // =========================================================================
     async function initStorefront() {
+      renderCompanyAndShippingInfo();
       renderHero();
       startHeroAutoPlay();
       renderDmRow();
@@ -1907,9 +2078,11 @@
             isSheetBannersEmpty = true;
           }
           if (res.settings) applySettingsFromMap(res.settings);
+          renderCompanyAndShippingInfo();
           renderHero();
           renderDmRow();
           renderCatalog();
+          renderCart();
         }
       } catch (e) {
         isCloudConnected = false;
