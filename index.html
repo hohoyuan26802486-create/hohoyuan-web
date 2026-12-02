@@ -303,7 +303,7 @@
         <div class="w-8 h-8 rounded-full bg-[#06C755] flex items-center justify-center font-bold text-xs">🐼</div>
         <div>
           <div class="text-xs font-bold">禾禾園線上業務客服</div>
-          <div class="text-[10px] text-emerald-300">配送北北基桃新竹｜滿 $3,000 免運</div>
+          <div class="text-[10px] text-emerald-300">配送北北基桃新竹｜單筆滿 $3,000 免運</div>
         </div>
       </div>
       <button type="button" onclick="toggleLineTestChat()" aria-label="關閉聊天室" class="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-xs">
@@ -425,19 +425,18 @@
     </aside>
   </div>
 
-  <!-- 會員登入與註冊彈窗 -->
+  <!-- 會員登入、註冊與歷史詢價單彈窗 -->
   <div id="member-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
     <div onclick="closeMemberModal()" class="fixed inset-0 bg-black/45"></div>
-    <div class="relative z-10 bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-brand-border space-y-4 text-xs">
+    <div class="relative z-10 bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-brand-border space-y-4 text-xs max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-brand-ink">B2B 餐飲客戶會員中心</h3>
-          <p class="text-[11px] text-neutral-500">登入或註冊後可自動帶入店家與配送資料</p>
+          <p class="text-[11px] text-neutral-500">登入或註冊後可自動帶入資料與查詢歷史詢價單</p>
         </div>
         <button type="button" onclick="closeMemberModal()" class="w-8 h-8 rounded-full hover:bg-brand-cream text-neutral-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
-      <!-- 已登入會員卡片 -->
       <div id="member-logged-in-panel" class="hidden space-y-3">
         <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
           <div class="flex items-center justify-between">
@@ -452,9 +451,14 @@
           <button type="button" onclick="applyMemberToInquiryForm(); closeMemberModal(); openCartDrawer();" class="flex-1 py-2.5 rounded-xl bg-brand-forest hover:bg-emerald-900 text-white font-bold transition">帶入詢價單</button>
           <button type="button" onclick="logoutMemberSession()" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold transition">登出會員</button>
         </div>
+        <div class="pt-2 border-t border-brand-border space-y-2">
+          <div class="font-bold text-brand-ink">我的歷史詢價紀錄</div>
+          <div id="member-order-history" class="space-y-2 max-h-44 overflow-y-auto">
+            <div class="text-neutral-400 text-[11px]">尚無歷史詢價紀錄</div>
+          </div>
+        </div>
       </div>
 
-      <!-- 未登入：登入 / 註冊分頁切換 -->
       <div id="member-auth-panel" class="space-y-3">
         <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-brand-cream border border-brand-border font-bold">
           <button id="mem-tab-login" type="button" onclick="switchMemberAuthTab('login')" class="py-2 rounded-lg bg-brand-forest text-white transition">會員登入</button>
@@ -690,6 +694,12 @@
     let membersDB = [];
     let adminsDB = [{ email: 'admin@hohoyuan.com', role: 'superadmin', active: true }];
 
+    let myInquiryHistory = [];
+    try {
+      const h = localStorage.getItem('hhy_my_inquiries');
+      if (h) myInquiryHistory = JSON.parse(h);
+    } catch (_) {}
+
     let currentMember = null;
     try {
       const m = localStorage.getItem('hhy_current_member');
@@ -828,7 +838,7 @@
     }
 
     // =========================================================================
-    // 4. 會員登入、註冊與自動轉為已登入會員狀態
+    // 4. 會員登入、註冊與歷史詢價紀錄
     // =========================================================================
     function renderMemberHeaderBadge() {
       const badge = document.getElementById('header-member-badge');
@@ -855,6 +865,32 @@
       if (phoneEl && !phoneEl.value.trim()) phoneEl.value = currentMember.phone || '';
       if (noteEl && !noteEl.value.trim() && currentMember.address) noteEl.value = currentMember.address;
       if (simNameEl && !simNameEl.value.trim()) simNameEl.value = `${currentMember.companyName}（${currentMember.name}）`;
+    }
+
+    function renderMemberInquiryHistory() {
+      const box = document.getElementById('member-order-history');
+      if (!box || !currentMember) return;
+
+      const list = myInquiryHistory.filter(item =>
+        (currentMember.phone && item.phone === currentMember.phone) ||
+        (currentMember.companyName && item.companyName === currentMember.companyName)
+      );
+
+      if (!list.length) {
+        box.innerHTML = '<div class="text-neutral-400 text-[11px]">尚無歷史詢價紀錄</div>';
+        return;
+      }
+
+      box.innerHTML = list.slice(0, 8).map(item => `
+        <div class="p-2.5 rounded-xl bg-brand-cream border border-brand-border space-y-1">
+          <div class="flex items-center justify-between font-bold">
+            <span class="font-mono text-brand-ink">${escapeHtml(item.orderId)}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-brand-border text-brand-forest text-[10px]">${escapeHtml(item.status || '已送出')}</span>
+          </div>
+          <div class="text-[11px] text-neutral-600 line-clamp-1">${escapeHtml(item.summary || '')}</div>
+          <div class="text-[10px] text-neutral-400">${escapeHtml(item.createdAt || '')}｜合計 $${Number(item.totalAmount || 0).toLocaleString()}</div>
+        </div>
+      `).join('');
     }
 
     function setLoggedInMember(memberObj, showWelcomeToast = false) {
@@ -916,6 +952,7 @@
         document.getElementById('mem-view-company').textContent = currentMember.companyName;
         document.getElementById('mem-view-contact').textContent = `聯絡人：${currentMember.name || '-'}｜電話：${currentMember.phone || '-'}`;
         document.getElementById('mem-view-address').textContent = `配送地址：${currentMember.address || '未填寫'}｜統編：${currentMember.taxId || '未填寫'}`;
+        renderMemberInquiryHistory();
       } else {
         loggedPanel.classList.add('hidden');
         authPanel.classList.remove('hidden');
@@ -1526,23 +1563,48 @@
       const subtotal = items.reduce((s, i) => s + (i.price || 0) * i.qty, 0);
       const ship = getShippingCalculation(subtotal);
       const totalAmount = subtotal + ship.fee;
-      showToast('正在送出詢價單至 Google 試算表...');
+      const summaryText = items.map(i => `${i.name} ×${i.qty}`).join('、');
+      const localOrderId = `INQ-${String(Date.now()).slice(-6)}`;
+
+      showToast('正在送出詢價單...');
+      let finalOrderId = localOrderId;
       try {
         const res = await gasPost({
           action: 'submitOrder',
           data: { companyName, customerName, phone, lineId, note: `${note} [運費:${ship.text}]`.trim(), totalAmount, items: items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price })) },
         });
-        if (res && res.ok) {
-          cartMap.clear();
-          renderCart();
-          closeCartDrawer();
-          showToast(`詢價單 ${res.orderId} 已成功送出！專員將盡快聯繫您。`);
-        } else {
-          showToast((res && res.error) || '送出失敗');
-        }
-      } catch (e) {
-        showToast('網路連線異常，請改點「複製傳 LINE」聯繫客服');
-      }
+        if (res && res.orderId) finalOrderId = res.orderId;
+      } catch (_) {}
+
+      // 靜默通知業務群組（不顯示群組編號給客戶）
+      try {
+        await fetch(PANDA_CHAT_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'webChat',
+            customerName: `${companyName}（${customerName}・${phone}）`,
+            message: `線上詢價單 ${finalOrderId}：${summaryText}，小計 $${subtotal.toLocaleString()}、運費 ${ship.text}、合計 $${totalAmount.toLocaleString()}。備註：${note || '無'}`,
+          }),
+          redirect: 'follow',
+        });
+      } catch (_) {}
+
+      myInquiryHistory.unshift({
+        orderId: finalOrderId,
+        companyName,
+        phone,
+        summary: summaryText,
+        totalAmount,
+        status: '已送出',
+        createdAt: new Date().toLocaleString('zh-TW'),
+      });
+      try { localStorage.setItem('hhy_my_inquiries', JSON.stringify(myInquiryHistory)); } catch (_) {}
+
+      cartMap.clear();
+      renderCart();
+      closeCartDrawer();
+      showToast(`詢價單 ${finalOrderId} 已送出！業務窗口將盡快與您聯繫。`);
     }
 
     function openRightNavDrawer() {
