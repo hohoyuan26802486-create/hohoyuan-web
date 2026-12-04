@@ -229,7 +229,6 @@ async function submitCheckout() {
     myInquiryHistory.unshift(rec); saveJSON('hhy_my_inquiries', myInquiryHistory);
     ordersDB.unshift({ ...rec, itemsJson: JSON.stringify(items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price }))) });
 
-    // 準備跳轉外部官方 LINE 的帶字連結
     const lineMsg = `【確認結帳訂單】單號：${orderId}\n店家：${companyName}（${customerName} ${phone}）\n品項：${summary}\n含運總計：$${totalAmount.toLocaleString()}（${ship.text}）\n地址／備註：${note || '待確認'}`;
     const oaId = (settingsDB.companyLine || '@890wgfir').replace(/^@/, '');
     if ($('line-direct-jump-btn')) $('line-direct-jump-btn').href = `https://line.me/R/oaMessage/@${encodeURIComponent(oaId)}/?${encodeURIComponent(lineMsg)}`;
@@ -237,10 +236,9 @@ async function submitCheckout() {
     cartMap.clear(); renderCart(); renderMemberHistory(); toggleEl('cart-drawer', false);
     showToast(`結帳單 ${orderId} 已建立！正在轉入 LINE 客服確認...`);
 
-    // 自動開啟 LINE 客服視窗，請小胖達確認品項、說明售後並推銷一次相關商品
     $('line-sim-name').value = `${companyName}（${customerName}）`;
     toggleLineChat(true);
-    lineSessionUpsold = false; // 結帳時允許順手推銷一次
+    lineSessionUpsold = false;
     await sendLineMsg(`我剛在官網送出結帳單 ${orderId}：${summary}，含運總計 $${totalAmount.toLocaleString()}（${ship.text}），地址備註：${note || '尚未填寫'}。請幫我確認品項、說明配送與售後服務。`);
   } finally {
     btn.disabled = false; btn.innerHTML = '<i class="fa-brands fa-line mr-1"></i>立即結帳(LINE確認)';
@@ -293,7 +291,7 @@ async function submitMemberRegister(e) {
   membersDB.unshift(data); setMember(data); toggleEl('member-modal', false); $('member-register-form').reset();
 }
 
-// LINE 客服視窗
+// LINE 客服視窗（已加入詳細錯誤訊息顯示）
 function toggleLineChat(force) { toggleEl('line-chat-modal', force); if (!$('line-chat-modal').classList.contains('hidden')) { applyMemberToForm(); setTimeout(() => $('line-chat-input')?.focus(), 120); } }
 function appendLineBubble(type, txt) {
   const box = $('line-chat-messages'), row = document.createElement('div');
@@ -307,8 +305,8 @@ async function sendLineMsg(txt) {
   appendLineBubble('user', msg); $('line-chat-send-btn').disabled = true;
   try {
     const res = await (await fetch(PANDA_CHAT_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webChat', message: msg, customerName: name, allowUpsell: !lineSessionUpsold }), redirect: 'follow' })).json();
-    if (res?.ok) { lineSessionUpsold = true; appendLineBubble('bot', res.reply); } else appendLineBubble('bot', '剛剛訊號卡了一下，麻煩再傳一次喔！');
-  } catch { appendLineBubble('bot', '目前連線忙碌，歡迎直接撥打 02-2680-2486 或點上方「轉官方 LINE 群」！'); }
+    if (res?.ok) { lineSessionUpsold = true; appendLineBubble('bot', res.reply); } else appendLineBubble('bot', `後端回傳錯誤：${res?.error || JSON.stringify(res)}`);
+  } catch (err) { appendLineBubble('bot', `連線錯誤：${err.message}`); }
   finally { $('line-chat-send-btn').disabled = false; }
 }
 function handleLineChatSubmit(e) { e.preventDefault(); const v = $('line-chat-input').value.trim(); $('line-chat-input').value = ''; sendLineMsg(v); }
