@@ -291,7 +291,7 @@ async function submitMemberRegister(e) {
   membersDB.unshift(data); setMember(data); toggleEl('member-modal', false); $('member-register-form').reset();
 }
 
-// LINE 客服視窗（已加入詳細錯誤訊息顯示）
+// LINE 客服視窗（正式版友善提示）
 function toggleLineChat(force) { toggleEl('line-chat-modal', force); if (!$('line-chat-modal').classList.contains('hidden')) { applyMemberToForm(); setTimeout(() => $('line-chat-input')?.focus(), 120); } }
 function appendLineBubble(type, txt) {
   const box = $('line-chat-messages'), row = document.createElement('div');
@@ -305,8 +305,8 @@ async function sendLineMsg(txt) {
   appendLineBubble('user', msg); $('line-chat-send-btn').disabled = true;
   try {
     const res = await (await fetch(PANDA_CHAT_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webChat', message: msg, customerName: name, allowUpsell: !lineSessionUpsold }), redirect: 'follow' })).json();
-    if (res?.ok) { lineSessionUpsold = true; appendLineBubble('bot', res.reply); } else appendLineBubble('bot', `後端回傳錯誤：${res?.error || JSON.stringify(res)}`);
-  } catch (err) { appendLineBubble('bot', `連線錯誤：${err.message}`); }
+    if (res?.ok) { lineSessionUpsold = true; appendLineBubble('bot', res.reply); } else appendLineBubble('bot', '剛剛訊號卡了一下，麻煩再傳一次喔！');
+  } catch { appendLineBubble('bot', '目前連線忙碌，歡迎直接撥打 02-2680-2486 或點上方「轉官方 LINE 群」！'); }
   finally { $('line-chat-send-btn').disabled = false; }
 }
 function handleLineChatSubmit(e) { e.preventDefault(); const v = $('line-chat-input').value.trim(); $('line-chat-input').value = ''; sendLineMsg(v); }
