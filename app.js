@@ -29,14 +29,22 @@ const toggleEl = (id, show) => $(id)?.classList.toggle('hidden', show === undefi
 const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const toBool = (v, d = false) => v === undefined || v === '' || v === null ? d : typeof v === 'boolean' ? v : String(v).toLowerCase() === 'true';
 const calcPrice = p6 => (Number(p6) || 0) > 0 ? Math.ceil(Number(p6) * 1.25) : 0;
-const showToast = msg => { const el = $('toast-banner'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3200); };
-const loadJSON = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) || def; } catch { return def; } };
+const showToast = msg => { const el = $('toast-banner'); if (!el) return; el.textContent = msg; el.classList.remove('hidden'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3200); };
+const loadJSON = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? def : v; } catch { return def; } };
 const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
+const cachedProducts = loadJSON('hhy_cache_products', null);
+const cachedBanners = loadJSON('hhy_cache_banners', null);
+const cachedSettings = loadJSON('hhy_cache_settings', null);
+
 let isCloudConnected = false, isSheetProductsEmpty = false, isSheetBannersEmpty = false;
-let productsDB = DEFAULT_PRODUCTS.map(normalizeProduct).filter(Boolean);
-let bannersDB = JSON.parse(JSON.stringify(DEFAULT_BANNERS));
-let settingsDB = { ...DEFAULT_SETTINGS };
+let productsDB = Array.isArray(cachedProducts) && cachedProducts.length
+  ? cachedProducts.map(normalizeProduct).filter(Boolean)
+  : DEFAULT_PRODUCTS.map(normalizeProduct).filter(Boolean);
+let bannersDB = Array.isArray(cachedBanners) && cachedBanners.length
+  ? cachedBanners
+  : JSON.parse(JSON.stringify(DEFAULT_BANNERS));
+let settingsDB = { ...DEFAULT_SETTINGS, ...(cachedSettings && typeof cachedSettings === 'object' ? cachedSettings : {}) };
 let ordersDB = [], membersDB = [], adminsDB = [{ email: 'admin@hohoyuan.com', role: 'superadmin', active: true }];
 let myInquiryHistory = loadJSON('hhy_my_inquiries', []);
 let currentMember = loadJSON('hhy_current_member', null);
@@ -58,7 +66,7 @@ function normalizeProduct(raw) {
   };
 }
 
-const gasGet = async act => (await fetch(`${GAS_API_URL}?action=${encodeURIComponent(act)}`, { redirect: 'follow' })).json();
+const gasGet = async act => (await fetch(`${GAS_API_URL}?action=${encodeURIComponent(act)}&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' })).json();
 const gasPost = async body => (await fetch(GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })).json();
 
 function applySettingsFromMap(map) {
@@ -148,7 +156,7 @@ function renderCatalog() {
       <div class="relative aspect-square bg-white border border-brand-border rounded-2xl overflow-hidden flex items-center justify-center p-3">
         <div onclick="openProductDetail('${esc(p.code)}')" class="w-full h-full flex items-center justify-center cursor-pointer">
           <div class="absolute top-2 left-2 flex gap-1">${p.isNew ? '<span class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">NEW</span>' : ''}${p.isPromo ? '<span class="px-1.5 py-0.5 rounded bg-brand-orange text-white text-[10px] font-bold">優惠</span>' : ''}${p.isClearance ? '<span class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[10px] font-bold">惜福</span>' : ''}</div>
-          ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" class="w-full h-full object-contain group-hover:scale-105 transition"/>` : `<i class="fa-solid fa-box-open text-3xl text-neutral-300"></i>`}
+          ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition"/>` : `<i class="fa-solid fa-box-open text-3xl text-neutral-300"></i>`}
         </div>
         <button onclick="addToCart('${esc(p.code)}',1,true)" class="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-white hover:bg-brand-forest hover:text-white border shadow-md flex items-center justify-center"><i class="fa-solid fa-cart-plus text-xs"></i></button>
       </div>
@@ -246,7 +254,7 @@ async function submitCheckout() {
 }
 
 // 會員系統
-function renderMemberBadge() { const b = $('header-member-badge'); if (currentMember?.companyName) { b.textContent = currentMember.companyName; b.classList.remove('hidden'); } else b.classList.add('hidden'); }
+function renderMemberBadge() { const b = $('header-member-badge'); if (!b) return; if (currentMember?.companyName) { b.textContent = currentMember.companyName; b.classList.remove('hidden'); } else b.classList.add('hidden'); }
 function applyMemberToForm() {
   if (!currentMember) return;
   if ($('inq-company') && !$('inq-company').value) $('inq-company').value = currentMember.companyName || '';
@@ -311,7 +319,7 @@ async function sendLineMsg(txt) {
 }
 function handleLineChatSubmit(e) { e.preventDefault(); const v = $('line-chat-input').value.trim(); $('line-chat-input').value = ''; sendLineMsg(v); }
 
-// 初始化
+// 初始化（先用本機快取秒開，再背景同步雲端最新資料）
 async function initStorefront() {
   renderMemberBadge(); applyMemberToForm(); renderCompanyInfo(); renderHero(); renderDmRow(); renderCategoryNavs(); renderCatalog(); renderCart();
   heroTimer = setInterval(() => { heroIndex++; renderHero(); }, 5500);
@@ -319,9 +327,25 @@ async function initStorefront() {
     const res = await gasGet('init');
     if (res?.ok) {
       isCloudConnected = true;
-      if (res.products?.length) productsDB = res.products.map(normalizeProduct).filter(Boolean); else isSheetProductsEmpty = true;
-      if (res.banners?.length) bannersDB = res.banners; else isSheetBannersEmpty = true;
-      if (res.settings) applySettingsFromMap(res.settings);
+      if (res.products?.length) {
+        const normalized = res.products.map(normalizeProduct).filter(Boolean);
+        if (normalized.length) {
+          productsDB = normalized;
+          saveJSON('hhy_cache_products', normalized);
+        }
+      } else {
+        isSheetProductsEmpty = true;
+      }
+      if (res.banners?.length) {
+        bannersDB = res.banners;
+        saveJSON('hhy_cache_banners', res.banners);
+      } else {
+        isSheetBannersEmpty = true;
+      }
+      if (res.settings) {
+        applySettingsFromMap(res.settings);
+        saveJSON('hhy_cache_settings', settingsDB);
+      }
       renderCompanyInfo(); renderHero(); renderDmRow(); renderCatalog(); renderCart();
     }
   } catch { isCloudConnected = false; }
