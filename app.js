@@ -50,6 +50,7 @@ let myInquiryHistory = loadJSON('hhy_my_inquiries', []);
 let currentMember = loadJSON('hhy_current_member', null);
 let lineSessionUpsold = false, activeMainCat = 'ALL', activeSubCat = 'ALL', expandedCats = new Set(['中西點料理專區']);
 let searchKeyword = '', sortMode = 'default', currentPage = 1, heroIndex = 0, heroTimer = null;
+let isSyncingCloud = false, lastCloudSyncAt = 0;
 const cartMap = new Map();
 
 function normalizeProduct(raw) {
@@ -319,35 +320,74 @@ async function sendLineMsg(txt) {
 }
 function handleLineChatSubmit(e) { e.preventDefault(); const v = $('line-chat-input').value.trim(); $('line-chat-input').value = ''; sendLineMsg(v); }
 
-// 初始化（先用本機快取秒開，再背景同步雲端最新資料）
-async function initStorefront() {
-  renderMemberBadge(); applyMemberToForm(); renderCompanyInfo(); renderHero(); renderDmRow(); renderCategoryNavs(); renderCatalog(); renderCart();
-  heroTimer = setInterval(() => { heroIndex++; renderHero(); }, 5500);
+// 背景自動同步雲端最新資料（有異動才更新畫面，不中斷操作）
+async function syncCloudData(isAuto = false) {
+  if (isSyncingCloud) return;
+  if (isAuto && Date.now() - lastCloudSyncAt < 5000) return;
+  isSyncingCloud = true;
   try {
     const res = await gasGet('init');
+    lastCloudSyncAt = Date.now();
     if (res?.ok) {
       isCloudConnected = true;
+      let changed = false;
+
       if (res.products?.length) {
         const normalized = res.products.map(normalizeProduct).filter(Boolean);
         if (normalized.length) {
-          productsDB = normalized;
-          saveJSON('hhy_cache_products', normalized);
+          if (JSON.stringify(normalized) !== JSON.stringify(productsDB)) {
+            productsDB = normalized;
+            saveJSON('hhy_cache_products', normalized);
+            changed = true;
+          }
         }
       } else {
         isSheetProductsEmpty = true;
       }
+
       if (res.banners?.length) {
-        bannersDB = res.banners;
-        saveJSON('hhy_cache_banners', res.banners);
+        if (JSON.stringify(res.banners) !== JSON.stringify(bannersDB)) {
+          bannersDB = res.banners;
+          saveJSON('hhy_cache_banners', res.banners);
+          changed = true;
+        }
       } else {
         isSheetBannersEmpty = true;
       }
+
       if (res.settings) {
+        const prevSettings = JSON.stringify(settingsDB);
         applySettingsFromMap(res.settings);
-        saveJSON('hhy_cache_settings', settingsDB);
+        if (JSON.stringify(settingsDB) !== prevSettings) {
+          saveJSON('hhy_cache_settings', settingsDB);
+          changed = true;
+        }
       }
-      renderCompanyInfo(); renderHero(); renderDmRow(); renderCatalog(); renderCart();
+
+      if (changed || !isAuto) {
+        renderCompanyInfo(); renderHero(); renderDmRow(); renderCatalog(); renderCart();
+        if (isAuto && changed) showToast('🔄 已自動同步最新商品資料');
+      }
     }
-  } catch { isCloudConnected = false; }
+  } catch {
+    if (!isAuto) isCloudConnected = false;
+  } finally {
+    isSyncingCloud = false;
+  }
+}
+
+// 初始化（先用本機快取秒開，並啟動切回分頁秒同步 + 每 30 秒背景輪詢）
+async function initStorefront() {
+  renderMemberBadge(); applyMemberToForm(); renderCompanyInfo(); renderHero(); renderDmRow(); renderCategoryNavs(); renderCatalog(); renderCart();
+  heroTimer = setInterval(() => { heroIndex++; renderHero(); }, 5500);
+  await syncCloudData(false);
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncCloudData(true);
+  });
+  window.addEventListener('focus', () => syncCloudData(true));
+  setInterval(() => {
+    if (!document.hidden) syncCloudData(true);
+  }, 30000);
 }
 initStorefront();
