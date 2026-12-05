@@ -185,7 +185,7 @@ function openProductDetail(code) {
   toggleEl('product-detail-modal', true);
 }
 
-// 購物車與結帳（直接轉 LINE 對話確認＋售後＋推銷）
+// 購物車與結帳（同步寫入「訂單主表」與「訂單明細」＋轉 LINE 確認）
 function addToCart(code, qty, openDrawer = false) {
   const p = productsDB.find(x => x.code === code); if (!p) return;
   const cur = cartMap.get(code) || { ...p, qty: 0 }; cur.qty += qty; cartMap.set(code, cur);
@@ -229,12 +229,31 @@ async function submitCheckout() {
   let orderId = `ORD-${String(Date.now()).slice(-6)}`;
 
   try {
+    // 1. 寫入「統一訂單中樞」（訂單主表 + 訂單明細 + 自動推播業務群）
     try {
-      const res = await gasPost({ action: 'submitOrder', data: { companyName, customerName, phone, lineId, note: `${note} [運費:${ship.text}]`.trim(), totalAmount, items: items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price })) } });
-      if (res?.orderId) orderId = res.orderId;
+      const hubRes = await (await fetch(PANDA_CHAT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'createOrder',
+          source: '官網自助',
+          customerName: companyName,
+          deliveryAddress: note,
+          contactInfo: `${customerName} ${phone}${lineId ? ' / LINE:' + lineId : ''}`,
+          subtotal: sub,
+          items: items.map(i => ({ code: i.code, name: i.name, spec: i.spec || '', unit: i.unit || '', qty: i.qty, price: i.price }))
+        }),
+        redirect: 'follow'
+      })).json();
+      if (hubRes?.ok && hubRes.orderId) orderId = hubRes.orderId;
     } catch {}
 
-    const rec = { orderId, companyName, customerName, phone, summary, totalAmount, note, status: 'LINE確認中', createdAt: new Date().toLocaleString('zh-TW') };
+    // 2. 同步保留原本官網後台訂單紀錄
+    try {
+      await gasPost({ action: 'submitOrder', data: { orderId, companyName, customerName, phone, lineId, note: `${note} [運費:${ship.text}]`.trim(), totalAmount, items: items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price })) } });
+    } catch {}
+
+    const rec = { orderId, companyName, customerName, phone, summary, totalAmount, note, status: '待排車 / LINE確認中', createdAt: new Date().toLocaleString('zh-TW') };
     myInquiryHistory.unshift(rec); saveJSON('hhy_my_inquiries', myInquiryHistory);
     ordersDB.unshift({ ...rec, itemsJson: JSON.stringify(items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price }))) });
 
@@ -243,7 +262,7 @@ async function submitCheckout() {
     if ($('line-direct-jump-btn')) $('line-direct-jump-btn').href = `https://line.me/R/oaMessage/@${encodeURIComponent(oaId)}/?${encodeURIComponent(lineMsg)}`;
 
     cartMap.clear(); renderCart(); renderMemberHistory(); toggleEl('cart-drawer', false);
-    showToast(`結帳單 ${orderId} 已建立！正在轉入 LINE 客服確認...`);
+    showToast(`結帳單 ${orderId} 已寫入訂單中樞！正在轉入 LINE 客服確認...`);
 
     $('line-sim-name').value = `${companyName}（${customerName}）`;
     toggleLineChat(true);
