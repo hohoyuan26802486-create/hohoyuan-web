@@ -50,7 +50,7 @@ let myInquiryHistory = loadJSON('hhy_my_inquiries', []);
 let currentMember = loadJSON('hhy_current_member', null);
 let lineSessionUpsold = false, activeMainCat = 'ALL', activeSubCat = 'ALL', expandedCats = new Set(['中西點料理專區']);
 let searchKeyword = '', sortMode = 'default', currentPage = 1, heroIndex = 0, heroTimer = null;
-let isSyncingCloud = false, lastCloudSyncAt = 0;
+let isSyncingCloud = false, lastCloudSyncAt = 0, lastOrderCopyText = '';
 const cartMap = new Map();
 
 function normalizeProduct(raw) {
@@ -91,6 +91,7 @@ function renderCompanyInfo() {
   ].forEach(([id, v]) => { if ($(id)) $(id).textContent = v; });
   const lineUrl = `https://line.me/R/ti/p/@${encodeURIComponent(s.companyLine.replace(/^@/, ''))}`;
   if ($('floating-line-link')) $('floating-line-link').href = lineUrl;
+  if ($('line-direct-jump-btn')) $('line-direct-jump-btn').href = lineUrl;
 }
 
 // 主視覺與 DM
@@ -185,7 +186,7 @@ function openProductDetail(code) {
   toggleEl('product-detail-modal', true);
 }
 
-// 購物車與結帳（同步寫入「訂單主表」與「訂單明細」＋轉 LINE 確認）
+// 購物車與結帳（同步寫入「訂單主表」與「訂單明細」＋顯示訂單成立確認卡）
 function addToCart(code, qty, openDrawer = false) {
   const p = productsDB.find(x => x.code === code); if (!p) return;
   const cur = cartMap.get(code) || { ...p, qty: 0 }; cur.qty += qty; cartMap.set(code, cur);
@@ -218,6 +219,39 @@ function copyCheckoutText() {
   showToast('已複製明細，可貼上至官方 LINE');
 }
 
+function copyLastOrderDetail() {
+  if (!lastOrderCopyText) return;
+  navigator.clipboard?.writeText(lastOrderCopyText).catch(() => {});
+  showToast('已複製訂單明細！');
+}
+
+function appendOrderConfirmCard(order) {
+  const box = $('line-chat-messages');
+  if (!box) return;
+  const card = document.createElement('div');
+  card.className = 'bg-white rounded-2xl border-2 border-[#06C755] shadow-md overflow-hidden text-xs';
+  card.innerHTML = `
+    <div class="bg-[#06C755] text-white px-3 py-2 flex items-center justify-between font-bold">
+      <span><i class="fa-solid fa-circle-check mr-1"></i>訂單已成立</span>
+      <span class="font-mono text-[11px]">${esc(order.orderId)}</span>
+    </div>
+    <div class="p-3 space-y-1.5 text-neutral-700">
+      <div><span class="text-neutral-400">店家聯絡：</span><strong>${esc(order.companyName)}</strong>（${esc(order.customerName)} ${esc(order.phone)}）</div>
+      <div><span class="text-neutral-400">訂購品項：</span>${esc(order.summary)}</div>
+      <div><span class="text-neutral-400">送貨地址：</span>${esc(order.note || '待業務確認')}</div>
+      <div class="pt-1.5 border-t flex justify-between items-center">
+        <span class="text-neutral-500">含運總計（${esc(order.shipText)}）</span>
+        <strong class="text-sm text-brand-orange">$${Number(order.totalAmount || 0).toLocaleString()}</strong>
+      </div>
+      <div class="pt-1 flex items-center justify-between gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-brand-forest border border-emerald-200 text-[10px] font-bold">已送出至訂單中樞（待排車）</span>
+        <button type="button" onclick="copyLastOrderDetail()" class="px-2.5 py-1 rounded-lg bg-brand-cream hover:bg-brand-creamDark border text-[11px] font-bold">複製明細</button>
+      </div>
+    </div>`;
+  box.appendChild(card);
+  box.scrollTop = box.scrollHeight;
+}
+
 async function submitCheckout() {
   const items = Array.from(cartMap.values()); if (!items.length) return showToast('請先加入商品');
   const companyName = $('inq-company').value.trim(), customerName = $('inq-contact').value.trim(), phone = $('inq-phone').value.trim(), lineId = $('inq-line').value.trim(), note = $('inq-note').value.trim();
@@ -229,7 +263,7 @@ async function submitCheckout() {
   let orderId = `ORD-${String(Date.now()).slice(-6)}`;
 
   try {
-    // 1. 寫入「統一訂單中樞」（訂單主表 + 訂單明細 + 自動推播業務群）
+    // 1. 寫入「統一訂單中樞」（訂單主表 + 訂單明細 + 自動推播業務群與 LINE 測試群）
     try {
       const hubRes = await (await fetch(PANDA_CHAT_API_URL, {
         method: 'POST',
@@ -257,15 +291,16 @@ async function submitCheckout() {
     myInquiryHistory.unshift(rec); saveJSON('hhy_my_inquiries', myInquiryHistory);
     ordersDB.unshift({ ...rec, itemsJson: JSON.stringify(items.map(i => ({ code: i.code, name: i.name, qty: i.qty, price: i.price }))) });
 
-    const lineMsg = `【確認結帳訂單】單號：${orderId}\n店家：${companyName}（${customerName} ${phone}）\n品項：${summary}\n含運總計：$${totalAmount.toLocaleString()}（${ship.text}）\n地址／備註：${note || '待確認'}`;
+    lastOrderCopyText = `【禾禾園訂單明細】\n單號：${orderId}\n店家：${companyName}（${customerName} ${phone}）\n品項：${summary}\n含運總計：$${totalAmount.toLocaleString()}（${ship.text}）\n地址／備註：${note || '待確認'}`;
     const oaId = (settingsDB.companyLine || '@890wgfir').replace(/^@/, '');
-    if ($('line-direct-jump-btn')) $('line-direct-jump-btn').href = `https://line.me/R/oaMessage/@${encodeURIComponent(oaId)}/?${encodeURIComponent(lineMsg)}`;
+    if ($('line-direct-jump-btn')) $('line-direct-jump-btn').href = `https://line.me/R/ti/p/@${encodeURIComponent(oaId)}`;
 
     cartMap.clear(); renderCart(); renderMemberHistory(); toggleEl('cart-drawer', false);
-    showToast(`結帳單 ${orderId} 已寫入訂單中樞！正在轉入 LINE 客服確認...`);
+    showToast(`結帳單 ${orderId} 已成立並寫入訂單中樞！`);
 
     $('line-sim-name').value = `${companyName}（${customerName}）`;
     toggleLineChat(true);
+    appendOrderConfirmCard({ orderId, companyName, customerName, phone, summary, note, totalAmount, shipText: ship.text });
     lineSessionUpsold = false;
     await sendLineMsg(`我剛在官網送出結帳單 ${orderId}：${summary}，含運總計 $${totalAmount.toLocaleString()}（${ship.text}），地址備註：${note || '尚未填寫'}。請幫我確認品項、說明配送與售後服務。`);
   } finally {
@@ -319,7 +354,7 @@ async function submitMemberRegister(e) {
   membersDB.unshift(data); setMember(data); toggleEl('member-modal', false); $('member-register-form').reset();
 }
 
-// LINE 客服視窗（正式版友善提示）
+// LINE 客服視窗
 function toggleLineChat(force) { toggleEl('line-chat-modal', force); if (!$('line-chat-modal').classList.contains('hidden')) { applyMemberToForm(); setTimeout(() => $('line-chat-input')?.focus(), 120); } }
 function appendLineBubble(type, txt) {
   const box = $('line-chat-messages'), row = document.createElement('div');
