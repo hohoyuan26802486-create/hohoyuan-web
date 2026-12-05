@@ -96,7 +96,7 @@ function renderActiveAdminTab() {
   } else if (activeAdminTab === 'company') {
     const s = settingsDB;
     c.innerHTML = `<div class="bg-white p-5 rounded-2xl border space-y-4">
-      <div class="flex justify-between"><b class="text-sm">公司資訊、配送範圍與運費設定</b><button onclick="saveCompanySettings()" class="px-4 py-2 rounded-xl bg-brand-forest text-white font-bold">儲存至雲端</button></div>
+      <div class="flex justify-between items-center"><b class="text-sm">公司資訊、配送範圍與運費設定</b><button id="btn-save-company" type="button" onclick="saveCompanySettings()" class="px-4 py-2 rounded-xl bg-brand-forest text-white font-bold">儲存至雲端</button></div>
       <div class="grid md:grid-cols-2 gap-3">
         <input id="cfg-companyName" value="${esc(s.companyName)}" placeholder="公司名稱" class="px-3 py-2 rounded-xl border"/>
         <input id="cfg-companyAddress" value="${esc(s.companyAddress)}" placeholder="公司地址" class="px-3 py-2 rounded-xl border"/>
@@ -199,11 +199,42 @@ async function saveImageSpecs() {
   renderCatalog(); if (isCloudConnected) await gasPost({ action: 'saveSettings', auth: adminAuth, settings: { pageSize: String(settingsDB.pageSize), imgProductSize: String(settingsDB.imgProductWidth), imgHeroSize: String(settingsDB.imgHeroWidth), imgQuality: String(settingsDB.imgQuality) } }); showToast('設定已儲存');
 }
 async function saveCompanySettings() {
-  ['companyName', 'companyAddress', 'companyPhone', 'companyFax', 'companyLine', 'businessHours', 'deliveryArea', 'shippingRuleNote'].forEach(k => settingsDB[k] = $(`cfg-${k}`).value.trim());
-  settingsDB.freeShippingThreshold = Number($('cfg-freeShippingThreshold').value) || 3000; settingsDB.shippingFee = Number($('cfg-shippingFee').value) || 250;
-  renderCompanyInfo(); renderCart();
-  if (isCloudConnected) await gasPost({ action: 'saveSettings', auth: adminAuth, settings: Object.fromEntries(Object.entries(settingsDB).map(([k, v]) => [k, String(v)])) });
-  showToast('公司與配送設定已同步');
+  const btn = $('btn-save-company');
+  if (btn) { btn.disabled = true; btn.textContent = '儲存中...'; }
+  try {
+    ['companyName', 'companyAddress', 'companyPhone', 'companyFax', 'companyLine', 'businessHours', 'deliveryArea', 'shippingRuleNote'].forEach(k => {
+      const el = $(`cfg-${k}`);
+      if (el) settingsDB[k] = el.value.trim();
+    });
+    const thEl = $('cfg-freeShippingThreshold');
+    const feeEl = $('cfg-shippingFee');
+    if (thEl) settingsDB.freeShippingThreshold = Number(thEl.value) || 3000;
+    if (feeEl) settingsDB.shippingFee = Number(feeEl.value) || 250;
+
+    saveJSON('hhy_cache_settings', settingsDB);
+    renderCompanyInfo();
+    renderCart();
+
+    if (isCloudConnected) {
+      try {
+        const r = await gasPost({
+          action: 'saveSettings',
+          auth: adminAuth,
+          settings: Object.fromEntries(Object.entries(settingsDB).map(([k, v]) => [k, String(v)]))
+        });
+        if (r && r.ok === false) {
+          showToast('本機已更新，雲端回報：' + (r.error || '請確認後端 saveSettings'));
+          return;
+        }
+      } catch (err) {
+        showToast('本機已更新，雲端同步暫時失敗');
+        return;
+      }
+    }
+    showToast('公司與配送設定已同步');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '儲存至雲端'; }
+  }
 }
 async function updateOrderStatus(orderId, status) { const o = ordersDB.find(x => x.orderId === orderId); if (o) o.status = status; if (isCloudConnected) await gasPost({ action: 'updateOrderStatus', auth: adminAuth, orderId, status }); showToast('狀態已更新'); }
 async function saveAdminAccount() { const email = $('new-adm-email').value.trim(), password = $('new-adm-pass').value.trim(); if (!email.includes('@') || password.length < 6) return showToast('格式不符'); await gasPost({ action: 'saveAdmin', auth: adminAuth, data: { email, password, role: 'admin', active: true } }); showToast('已儲存管理員'); refreshAdminData(); }
