@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1B4332" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="禾禾園上架" />
+  <link rel="manifest" href="./upload-manifest.json" />
+  <link rel="icon" href="./upload-icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./upload-icon.svg" />
+  <title>禾禾園｜倉庫極速拍照上架</title>
+  <style>
+    :root {
+      --forest: #1B4332;
+      --forest-dark: #102B20;
+      --forest-soft: #ECFDF5;
+      --orange: #EA580C;
+      --orange-soft: #FFF7ED;
+      --amber: #D97706;
+      --bg: #FAF8F5;
+      --card: #FFFFFF;
+      --border: #E7E2D9;
+      --text: #1C1917;
+      --muted: #78716C;
+      --danger: #DC2626;
+      --ok: #059669;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+    .hidden { display: none !important; }
+
+    /* ===== 登入畫面 ===== */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(160deg, var(--forest) 0%, #0F291E 55%, #1F2937 100%);
+    }
+    .login-box {
+      width: 100%;
+      max-width: 390px;
+      background: #FFFFFF;
+      border-radius: 24px;
+      padding: 32px 24px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+      text-align: center;
+    }
+    .brand-icon {
+      width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px;
+      background: linear-gradient(135deg, var(--forest), #2D6A4F);
+      color: #FFF; font-size: 28px; font-weight: 800; display: grid; place-items: center;
+      box-shadow: 0 10px 24px rgba(27,67,50,0.3);
+    }
+    .login-box h1 { margin: 0 0 6px; font-size: 21px; color: var(--forest); }
+    .login-box p { margin: 0 0 22px; font-size: 13px; color: var(--muted); }
+
+    /* ===== 頂部列 ===== */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--forest); color: #FFF;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-badge {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--orange);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; flex-shrink: 0;
+    }
+    .topbar-title { font-size: 16px; font-weight: 800; line-height: 1.2; }
+    .topbar-sub { font-size: 11px; opacity: 0.82; }
+    .topbar-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-top {
+      background: rgba(255,255,255,0.14); color: #FFF; border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+
+    /* ===== 主容器 ===== */
+    .wrap { max-width: 680px; margin: 0 auto; padding: 14px 14px 24px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(28,25,23,0.04);
+    }
+    .card-title { font-size: 14px; font-weight: 800; color: var(--forest); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* ===== 表單控制 ===== */
+    label { display: block; font-size: 12px; font-weight: 700; color: #57534E; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border: 1.5px solid #DCD5C9; border-radius: 12px;
+      font-size: 16px; background: #FFF; color: var(--text); outline: none; transition: border-color .15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--forest); }
+    textarea { resize: vertical; min-height: 76px; font-size: 14.5px; line-height: 1.5; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .fg { margin-bottom: 10px; }
+
+    /* ===== 按鈕 ===== */
+    .btn {
+      border: none; border-radius: 14px; padding: 13px 16px; font-size: 15px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform .08s, opacity .15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-forest { background: var(--forest); color: #FFF; }
+    .btn-orange { background: var(--orange); color: #FFF; box-shadow: 0 6px 16px rgba(234,88,12,0.28); }
+    .btn-ok { background: var(--ok); color: #FFF; }
+    .btn-soft { background: var(--bg); color: var(--text); border: 1.5px solid var(--border); }
+    .btn-danger-soft { background: #FEF2F2; color: var(--danger); border: 1px solid #FECACA; }
+    .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+    .btn-full { width: 100%; }
+
+    /* ===== 拍照／選圖大按鈕 ===== */
+    .capture-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .capture-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      padding: 18px 10px; border-radius: 16px; font-weight: 800; font-size: 14px; cursor: pointer; text-align: center;
+    }
+    .capture-btn .ico { font-size: 26px; line-height: 1; }
+    .capture-cam { background: linear-gradient(135deg, var(--forest), #2D6A4F); color: #FFF; box-shadow: 0 8px 20px rgba(27,67,50,0.22); }
+    .capture-alb { background: var(--orange-soft); color: #9A3412; border: 2px dashed #FDBA74; }
+
+    /* ===== 照片修飾模式選擇 ===== */
+    .mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .mode-pill {
+      border: 1.5px solid var(--border); background: #FFF; border-radius: 12px;
+      padding: 9px 10px; text-align: left; cursor: pointer; transition: all .15s;
+    }
+    .mode-pill strong { display: block; font-size: 13px; color: var(--text); }
+    .mode-pill span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .mode-pill.active { border-color: var(--forest); background: var(--forest-soft); box-shadow: 0 0 0 2px rgba(27,67,50,0.12); }
+    .mode-pill.active strong { color: var(--forest); }
+
+    /* ===== 佇列縮圖列 ===== */
+    .queue-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+    .queue-strip::-webkit-scrollbar { display: none; }
+    .q-thumb {
+      position: relative; width: 76px; flex-shrink: 0; border-radius: 14px; overflow: hidden;
+      border: 2.5px solid var(--border); background: #FFF; cursor: pointer;
+    }
+    .q-thumb.active { border-color: var(--orange); box-shadow: 0 4px 12px rgba(234,88,12,0.25); }
+    .q-thumb img { width: 100%; height: 68px; object-fit: cover; display: block; background: #FFF; }
+    .q-badge {
+      font-size: 10px; font-weight: 800; text-align: center; padding: 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .st-pending { background: #F5F5F4; color: #57534E; }
+    .st-analyzing { background: #FEF3C7; color: #92400E; }
+    .st-ready { background: #FFEDD5; color: #C2410C; }
+    .st-published { background: #D1FAE5; color: #065F46; }
+    .st-error { background: #FEE2E2; color: #991B1B; }
+
+    /* ===== 預覽圖區 ===== */
+    .preview-stage {
+      position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 310px;
+      background: #FFF; border: 1.5px solid var(--border); border-radius: 16px;
+      overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+    }
+    .preview-stage img { width: 100%; height: 100%; object-fit: contain; }
+    .img-toggle-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: var(--bg); border-radius: 12px; padding: 8px 10px; margin-bottom: 12px; font-size: 12px;
+    }
+    .flag-row { display: flex; gap: 14px; flex-wrap: wrap; background: var(--bg); padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; font-size: 13px; font-weight: 700; }
+    .flag-row label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; font-size: 13px; color: var(--text); }
+    .flag-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--forest); }
+
+    /* ===== 底部固定主操作列 ===== */
+    .bottom-dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -6px 24px rgba(0,0,0,0.08);
+    }
+    .bottom-inner { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; }
+
+    /* ===== Toast 與提示 ===== */
+    .toast {
+      position: fixed; top: calc(68px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 90; background: #1C1917; color: #FFF; padding: 10px 18px; border-radius: 99px;
+      font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px rgba(0,0,0,0.28); max-width: 92vw; text-align: center;
+    }
+    .pwa-tip {
+      font-size: 12px; color: #065F46; background: var(--forest-soft); border: 1px solid #A7F3D0;
+      border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .err-txt { color: var(--danger); font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 1. 倉庫密碼登入畫面（無預填密碼，完全走後端驗證） -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-box">
+      <div class="brand-icon">禾</div>
+      <h1>禾禾園｜極速拍照上架</h1>
+      <p>倉庫與業務同仁專屬手機 App<br>連拍 10 張・AI 棚拍美化・自動寫文案一鍵上架</p>
+      <form onsubmit="handleLogin(event)">
+        <div class="fg" style="text-align:left;">
+          <label>倉庫上架密碼 *</label>
+          <input id="pinInput" type="password" inputmode="text" autocomplete="current-password" required placeholder="請輸入公司上架密碼" />
+        </div>
+        <div id="loginErr" class="err-txt hidden"></div>
+        <button id="loginBtn" type="submit" class="btn btn-forest btn-full">🔐 驗證進入上架系統</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. 主操作畫面 -->
+  <div id="appScreen" class="hidden">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-badge">禾</div>
+        <div>
+          <div class="topbar-title">倉庫極速拍照上架</div>
+          <div id="topStatus" class="topbar-sub">最多可連選 10 張商品照</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a href="./index.html" target="_blank" rel="noopener noreferrer" class="btn-top">🛒 看官網</a>
+        <button type="button" onclick="handleLogout()" class="btn-top">登出</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div id="pwaTip" class="pwa-tip">
+        <span>📱 <strong>變身手機 App：</strong>點瀏覽器「分享 → 加入主畫面」（Android 點右上 ⋮ → 加到主畫面）</span>
+        <button type="button" onclick="document.getElementById('pwaTip').classList.add('hidden')" style="background:none;border:none;font-weight:800;color:#065F46;cursor:pointer;">✕</button>
+      </div>
+
+      <!-- 步驟 1：拍照／選圖 ＋ 選擇修飾模式 -->
+      <div class="card">
+        <div class="card-title">
+          <span>① 拍攝或選擇商品照（最多 10 張）</span>
+          <span id="queueCountText" style="font-size:12px;color:var(--muted);">0 / 10</span>
+        </div>
+
+        <div class="capture-grid">
+          <label class="capture-btn capture-cam">
+            <span class="ico">📷</span>
+            <span>立即拍照</span>
+            <input id="camInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFilesSelected(this)" />
+          </label>
+          <label class="capture-btn capture-alb">
+            <span class="ico">🖼️</span>
+            <span>相簿連選（最多10張）</span>
+            <input id="albumInput" type="file" accept="image/*" multiple class="hidden" onchange="handleFilesSelected(this)" />
+          </label>
+        </div>
+
+        <label style="margin-bottom:6px;">照片修飾方式（AI 辨識時同步套用，可隨時切換原圖）</label>
+        <div class="mode-grid" id="modeGrid">
+          <button type="button" class="mode-pill active" data-mode="studio_white" onclick="selectPhotoMode('studio_white')">
+            <strong>🪄 AI 純白棚拍（推薦）</strong>
+            <span>去雜亂背景・乾淨白底</span>
+          </button>
+          <button type="button" class="mode-pill" data-mode="clean_square" onclick="selectPhotoMode('clean_square')">
+            <strong>✨ 快速原圖美化</strong>
+            <span>3秒補光置中・字100%原樣</span>
+          </button>
+          <button type="button" class="mode-pill" data-mode="dm_frame" onclick="selectPhotoMode('dm_frame')">
+            <strong>🎨 促銷 DM 壓字框</strong>
+            <span>自動套品牌標與特價框</span>
+          </button>
+          <button type="button" class="mode-pill" data-mode="studio_wood" onclick="selectPhotoMode('studio_wood')">
+            <strong>🪵 AI 餐飲木桌棚拍</strong>
+            <span>飯店主廚暖光質感背景</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 佇列縮圖列表 -->
+      <div id="queueCard" class="card hidden">
+        <div class="card-title">
+          <span>② 待上架清單（點縮圖可切換檢視）</span>
+          <button type="button" onclick="clearFinishedItems()" class="btn btn-soft btn-sm">清掉已上架</button>
+        </div>
+        <div id="queueStrip" class="queue-strip"></div>
+      </div>
+
+      <!-- 步驟 3：單筆預覽、微調與上架 -->
+      <div id="editorCard" class="card hidden">
+        <div class="card-title">
+          <span id="editorHeading">③ 預覽與微調內容</span>
+          <button type="button" onclick="removeCurrentItem()" class="btn btn-danger-soft btn-sm">🗑️ 移除</button>
+        </div>
+
+        <div class="preview-stage">
+          <img id="previewImg" src="" alt="商品預覽" />
+        </div>
+
+        <div class="img-toggle-bar">
+          <span id="enhanceStatusText" style="font-weight:700;color:var(--forest);">尚未 AI 辨識</span>
+          <div style="display:flex;gap:6px;">
+            <button id="toggleImgBtn" type="button" onclick="toggleOriginalVsEnhanced()" class="btn btn-soft btn-sm hidden">🔄 切換原圖／美化圖</button>
+            <button id="singleAnalyzeBtn" type="button" onclick="analyzeSingleCurrent()" class="btn btn-forest btn-sm">🤖 AI 辨識這張</button>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label>商品名稱 *</label>
+          <input id="f_name" type="text" placeholder="按「AI 辨識」自動讀取包裝品名，或手動輸入" oninput="syncField('name', this.value)" />
+        </div>
+
+        <div class="row-3">
+          <div>
+            <label>售價（NT$）*</label>
+            <input id="f_price" type="number" inputmode="decimal" min="0" placeholder="例如 199" oninput="syncPrice(this.value)" />
+          </div>
+          <div>
+            <label>定價6（選填）</label>
+            <input id="f_pricing6" type="number" inputmode="decimal" min="0" placeholder="自動×1.25" oninput="syncPricing6(this.value)" />
+          </div>
+          <div>
+            <label>單位 *</label>
+            <input id="f_unit" type="text" placeholder="罐/包/箱" oninput="syncField('unit', this.value)" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label>包裝規格</label>
+            <input id="f_spec" type="text" placeholder="例如 240g/罐" oninput="syncField('spec', this.value)" />
+          </div>
+          <div>
+            <label>品號（留空自動編）</label>
+            <input id="f_code" type="text" placeholder="選填，例如 760110" oninput="syncField('code', this.value)" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label>官網主分類</label>
+            <select id="f_mainCat" onchange="handleMainCatChange(this.value)"></select>
+          </div>
+          <div>
+            <label>子分類</label>
+            <select id="f_subCat" onchange="syncField('subCategory', this.value)"></select>
+          </div>
+        </div>
+
+        <div class="flag-row">
+          <label><input id="f_isNew" type="checkbox" checked onchange="syncField('isNew', this.checked)" /> NEW 新品</label>
+          <label><input id="f_isPromo" type="checkbox" onchange="syncField('isPromo', this.checked)" /> 限定優惠</label>
+          <label><input id="f_isClearance" type="checkbox" onchange="syncField('isClearance', this.checked)" /> 惜福商品</label>
+        </div>
+
+        <div class="fg">
+          <label>商品介紹文案（AI 自動撰寫，可自由修改）</label>
+          <textarea id="f_desc" placeholder="按「AI 辨識」自動撰寫吸引餐飲主廚與採購的賣點介紹..." oninput="syncField('description', this.value)"></textarea>
+        </div>
+
+        <button id="singlePublishBtn" type="button" onclick="publishCurrentItem()" class="btn btn-ok btn-full">🚀 確認上架這筆商品</button>
+      </div>
+
+      <!-- 成功紀錄區 -->
+      <div id="doneCard" class="card hidden">
+        <div class="card-title">
+          <span>✅ 本次已成功上架（購物網 30 秒內自動同步）</span>
+          <a href="./index.html" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="text-decoration:none;">前往查看</a>
+        </div>
+        <div id="doneList" style="font-size:13px;display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+
+    <!-- 底部固定快捷批次操作列 -->
+    <div id="bottomDock" class="bottom-dock hidden">
+      <div class="bottom-inner">
+        <button id="batchAnalyzeBtn" type="button" onclick="analyzeAllPending()" class="btn btn-forest">🤖 全部 AI 辨識</button>
+        <button id="batchPublishBtn" type="button" onclick="publishAllReady()" class="btn btn-orange">⚡ 一鍵全部上架</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxZlQsI6s-e5imclF2qkA0BgzLvzj2O0xJeAPH9crYPkka-9z4BRNvLl2PnfHCZpMk_/exec';
+  const TOKEN_KEY = 'hhy_mobile_upload_token';
+  const MAX_ITEMS = 10;
+
+  const CATEGORY_TREE = [
+    { name: '中西點料理專區', subs: ['調味醬料', '辛香料', '油品', '乾貨南北貨'] },
+    { name: '吧檯調飲專區', subs: ['茶葉咖啡', '糖漿果露', '乳品奶精'] },
+    { name: '烘焙原料區', subs: ['麵粉預拌粉', '奶油起司', '堅果果乾'] },
+    { name: '低溫食品', subs: ['冷凍海鮮肉品', '年節辦桌食材', '冷藏調理'] },
+    { name: '耗材類及清潔用品', subs: ['廚房清潔用品', '餐飲包材耗材', '衛生紙與一次性用品'] }
+  ];
+
+  let authToken = '';
+  let photoMode = 'studio_white';
+  let items = [];
+  let activeId = null;
+  let busy = false;
+  let publishedLog = [];
+
+  const $ = id => document.getElementById(id);
+  const escHtml = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+  function showToast(msg, ms = 3200) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+
+  async function apiPost(body) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+      redirect: 'follow'
+    });
+    const data = await res.json();
+    if (data && data.unauthorized) {
+      forceLogout('登入已逾時，請重新輸入密碼');
+      throw new Error('UNAUTHORIZED');
+    }
+    return data;
+  }
+
+  function enterApp() {
+    $('loginScreen').classList.add('hidden');
+    $('appScreen').classList.remove('hidden');
+    initCategoryOptions();
+    renderAll();
+  }
+
+  function forceLogout(msg) {
+    authToken = '';
+    try { sessionStorage.removeItem(TOKEN_KEY); } catch {}
+    $('appScreen').classList.add('hidden');
+    $('loginScreen').classList.remove('hidden');
+    $('pinInput').value = '';
+    if (msg) { $('loginErr').textContent = msg; $('loginErr').classList.remove('hidden'); }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const pin = $('pinInput').value.trim();
+    if (!pin) return;
+    $('loginBtn').disabled = true;
+    $('loginErr').classList.add('hidden');
+    try {
+      const r = await apiPost({ action: 'staffUploadLogin', pin });
+      if (r && r.ok && r.token) {
+        authToken = r.token;
+        try { sessionStorage.setItem(TOKEN_KEY, authToken); } catch {}
+        $('pinInput').value = '';
+        enterApp();
+        showToast('✅ 登入成功，可開始拍照上架！');
+      } else {
+        $('loginErr').textContent = (r && r.error) || '密碼錯誤';
+        $('loginErr').classList.remove('hidden');
+      }
+    } catch {
+      $('loginErr').textContent = '連線失敗，請確認網路後再試';
+      $('loginErr').classList.remove('hidden');
+    } finally {
+      $('loginBtn').disabled = false;
+    }
+  }
+
+  async function handleLogout() {
+    const old = authToken;
+    forceLogout('');
+    if (old) { try { await apiPost({ action: 'staffUploadLogout', token: old }); } catch {} }
+  }
+
+  (async function restoreSession() {
+    let saved = '';
+    try { saved = sessionStorage.getItem(TOKEN_KEY) || ''; } catch {}
+    if (!saved) return;
+    try {
+      const r = await apiPost({ action: 'checkUploadSession', token: saved });
+      if (r && r.ok) { authToken = saved; enterApp(); }
+      else { try { sessionStorage.removeItem(TOKEN_KEY); } catch {} }
+    } catch {}
+  })();
+
+  function initCategoryOptions() {
+    $('f_mainCat').innerHTML = CATEGORY_TREE.map(c => `<option value="${escHtml(c.name)}">${escHtml(c.name)}</option>`).join('');
+  }
+
+  function populateSubCats(mainCat, selectedSub) {
+    const cat = CATEGORY_TREE.find(c => c.name === mainCat) || CATEGORY_TREE[0];
+    $('f_subCat').innerHTML = cat.subs.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
+    if (selectedSub && cat.subs.includes(selectedSub)) $('f_subCat').value = selectedSub;
+  }
+
+  function selectPhotoMode(mode) {
+    photoMode = mode;
+    document.querySelectorAll('#modeGrid .mode-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+  }
+
+  // 前端即時將手機拍照補光置中壓縮成 800x800 商業白底方圖（秒傳不卡頓）
+  function polishAndCompressImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = ev => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const size = 800;
+          const cv = document.createElement('canvas');
+          cv.width = size;
+          cv.height = size;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, size, size);
+          try { ctx.filter = 'brightness(1.04) contrast(1.06) saturate(1.06)'; } catch {}
+          const pad = 24;
+          const maxDim = size - pad * 2;
+          const ratio = Math.min(maxDim / img.width, maxDim / img.height);
+          const dw = img.width * ratio, dh = img.height * ratio;
+          ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+          const dataUrl = cv.toDataURL('image/jpeg', 0.86);
+          resolve({
+            dataUrl,
+            base64: dataUrl.split(',')[1],
+            mimeType: 'image/jpeg'
+          });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleFilesSelected(input) {
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (!files.length) return;
+
+    const room = MAX_ITEMS - items.length;
+    if (room <= 0) {
+      showToast(`一次最多排隊 ${MAX_ITEMS} 張，請先上架或清除已上架項目`);
+      return;
+    }
+    const picked = files.slice(0, room);
+    if (files.length > room) showToast(`已先載入前 ${room} 張（單批上限 ${MAX_ITEMS} 張）`);
+
+    for (const f of picked) {
+      try {
+        const img = await polishAndCompressImage(f);
+        const id = 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        items.push({
+          id,
+          status: 'pending', // pending | analyzing | ready | published | error
+          origDataUrl: img.dataUrl,
+          origBase64: img.base64,
+          origMimeType: img.mimeType,
+          enhDataUrl: '',
+          enhBase64: '',
+          enhMimeType: 'image/jpeg',
+          useEnhanced: false,
+          enhanceNote: '尚未 AI 辨識（點「全部 AI 辨識」自動讀包裝寫文案）',
+          product: {
+            code: '', name: '', spec: '', unit: '罐',
+            mainCategory: CATEGORY_TREE[0].name, subCategory: CATEGORY_TREE[0].subs[0],
+            pricing6: '', price: '', isNew: true, isPromo: false, isClearance: false, description: ''
+          }
+        });
+        if (!activeId) activeId = id;
+      } catch {}
+    }
+    renderAll();
+    showToast(`📸 已加入 ${picked.length} 張商品照！請按「全部 AI 辨識」`);
+  }
+
+  function getActiveItem() {
+    return items.find(x => x.id === activeId) || items[0] || null;
+  }
+
+  function renderAll() {
+    $('queueCountText').textContent = `${items.length} / ${MAX_ITEMS}`;
+    const hasItems = items.length > 0;
+    $('queueCard').classList.toggle('hidden', !hasItems);
+    $('editorCard').classList.toggle('hidden', !hasItems);
+    $('bottomDock').classList.toggle('hidden', !hasItems);
+
+    const pendingCnt = items.filter(x => x.status === 'pending' || x.status === 'error').length;
+    const readyCnt = items.filter(x => x.status !== 'published' && x.product.name.trim()).length;
+    $('topStatus').textContent = hasItems
+      ? `排隊 ${items.length} 張｜已上架 ${publishedLog.length} 筆`
+      : '最多可連選 10 張商品照';
+
+    $('batchAnalyzeBtn').disabled = busy || pendingCnt === 0;
+    $('batchAnalyzeBtn').textContent = pendingCnt > 0 ? `🤖 全部 AI 辨識 (${pendingCnt})` : '✅ 已全部辨識';
+    $('batchPublishBtn').disabled = busy || readyCnt === 0;
+    $('batchPublishBtn').textContent = readyCnt > 0 ? `⚡ 一鍵全部上架 (${readyCnt})` : '⚡ 一鍵全部上架';
+
+    if (!hasItems) return;
+    if (!items.some(x => x.id === activeId)) activeId = items[0].id;
+
+    const statusLabel = { pending: '待辨識', analyzing: '辨識中...', ready: '待確認', published: '✅已上架', error: '重試' };
+    $('queueStrip').innerHTML = items.map((it, idx) => {
+      const thumb = (it.useEnhanced && it.enhDataUrl) ? it.enhDataUrl : it.origDataUrl;
+      return `<div class="q-thumb ${it.id === activeId ? 'active' : ''}" onclick="selectItem('${it.id}')">
+        <img src="${thumb}" alt="商品${idx + 1}" />
+        <div class="q-badge st-${it.status}">${idx + 1}. ${statusLabel[it.status] || ''}</div>
+      </div>`;
+    }).join('');
+
+    renderEditor();
+    renderDoneList();
+  }
+
+  function renderEditor() {
+    const it = getActiveItem();
+    if (!it) return;
+    const idx = items.indexOf(it);
+    $('editorHeading').textContent = `③ 第 ${idx + 1} 張商品內容${it.status === 'published' ? '（已上架）' : ''}`;
+    $('previewImg').src = (it.useEnhanced && it.enhDataUrl) ? it.enhDataUrl : it.origDataUrl;
+    $('enhanceStatusText').textContent = it.enhanceNote || '';
+    $('toggleImgBtn').classList.toggle('hidden', !it.enhDataUrl);
+    if (it.enhDataUrl) {
+      $('toggleImgBtn').textContent = it.useEnhanced ? '🔄 改回高清原圖' : '🪄 切回美化圖';
+    }
+
+    const p = it.product;
+    $('f_name').value = p.name || '';
+    $('f_price').value = p.price === '' || p.price === 0 ? (p.price === 0 ? '0' : '') : p.price;
+    $('f_pricing6').value = p.pricing6 || '';
+    $('f_unit').value = p.unit || '';
+    $('f_spec').value = p.spec || '';
+    $('f_code').value = p.code || '';
+    $('f_mainCat').value = CATEGORY_TREE.some(c => c.name === p.mainCategory) ? p.mainCategory : CATEGORY_TREE[0].name;
+    populateSubCats($('f_mainCat').value, p.subCategory);
+    $('f_isNew').checked = Boolean(p.isNew);
+    $('f_isPromo').checked = Boolean(p.isPromo);
+    $('f_isClearance').checked = Boolean(p.isClearance);
+    $('f_desc').value = p.description || '';
+
+    $('singleAnalyzeBtn').disabled = busy || it.status === 'published';
+    $('singlePublishBtn').disabled = busy || it.status === 'published';
+    $('singlePublishBtn').textContent = it.status === 'published' ? '✅ 此筆已上架至購物網' : '🚀 確認上架這筆商品';
+  }
+
+  function renderDoneList() {
+    $('doneCard').classList.toggle('hidden', publishedLog.length === 0);
+    $('doneList').innerHTML = publishedLog.map(d =>
+      `<div style="padding:8px 10px;border-radius:10px;background:var(--forest-soft);border:1px solid #A7F3D0;">
+        <strong>${escHtml(d.name)}</strong>（${escHtml(d.code)}）— <strong style="color:var(--orange);">${d.price > 0 ? '$' + d.price : '洽詢'}</strong>
+      </div>`
+    ).join('');
+  }
+
+  function selectItem(id) { activeId = id; renderAll(); }
+  function syncField(key, val) { const it = getActiveItem(); if (it) { it.product[key] = val; updateBottomButtonsOnly(); } }
+  function syncPrice(val) { const it = getActiveItem(); if (it) { it.product.price = val === '' ? '' : Number(val); } }
+  function syncPricing6(val) {
+    const it = getActiveItem();
+    if (!it) return;
+    it.product.pricing6 = val === '' ? '' : Number(val);
+    if (Number(val) > 0) {
+      const autoPrice = Math.ceil(Number(val) * 1.25);
+      it.product.price = autoPrice;
+      $('f_price').value = autoPrice;
+    }
+  }
+  function handleMainCatChange(val) {
+    const it = getActiveItem();
+    if (!it) return;
+    it.product.mainCategory = val;
+    const cat = CATEGORY_TREE.find(c => c.name === val) || CATEGORY_TREE[0];
+    it.product.subCategory = cat.subs[0];
+    populateSubCats(val, it.product.subCategory);
+  }
+  function toggleOriginalVsEnhanced() {
+    const it = getActiveItem();
+    if (!it || !it.enhDataUrl) return;
+    it.useEnhanced = !it.useEnhanced;
+    renderAll();
+  }
+  function updateBottomButtonsOnly() {
+    const readyCnt = items.filter(x => x.status !== 'published' && x.product.name.trim()).length;
+    $('batchPublishBtn').disabled = busy || readyCnt === 0;
+    $('batchPublishBtn').textContent = readyCnt > 0 ? `⚡ 一鍵全部上架 (${readyCnt})` : '⚡ 一鍵全部上架';
+  }
+  function removeCurrentItem() {
+    if (busy || !activeId) return;
+    items = items.filter(x => x.id !== activeId);
+    activeId = items[0] ? items[0].id : null;
+    renderAll();
+  }
+  function clearFinishedItems() {
+    if (busy) return;
+    items = items.filter(x => x.status !== 'published');
+    activeId = items[0] ? items[0].id : null;
+    renderAll();
+  }
+
+  async function analyzeOne(it) {
+    it.status = 'analyzing';
+    it.enhanceNote = '🤖 AI 正在辨識包裝並修飾照片...';
+    renderAll();
+    try {
+      const r = await apiPost({
+        action: 'analyzeProductPhoto',
+        token: authToken,
+        base64: it.origBase64,
+        mimeType: it.origMimeType,
+        priceHint: Number(it.product.price) || 0,
+        pricing6Hint: Number(it.product.pricing6) || 0,
+        hint: it.product.name || '',
+        photoMode: photoMode
+      });
+      if (!r || !r.ok) throw new Error((r && r.error) || 'AI 辨識失敗');
+
+      const aiP = r.product || {};
+      it.product.code = it.product.code || aiP.code || '';
+      it.product.name = aiP.name || it.product.name;
+      it.product.spec = aiP.spec || it.product.spec;
+      it.product.unit = aiP.unit || it.product.unit || '箱';
+      it.product.mainCategory = CATEGORY_TREE.some(c => c.name === aiP.mainCategory) ? aiP.mainCategory : CATEGORY_TREE[0].name;
+      const cat = CATEGORY_TREE.find(c => c.name === it.product.mainCategory) || CATEGORY_TREE[0];
+      it.product.subCategory = cat.subs.includes(aiP.subCategory) ? aiP.subCategory : cat.subs[0];
+      it.product.description = aiP.description || it.product.description;
+      if (!it.product.price && aiP.price) it.product.price = aiP.price;
+
+      if (r.enhancedBase64) {
+        it.enhBase64 = r.enhancedBase64;
+        it.enhMimeType = r.enhancedMimeType || 'image/jpeg';
+        it.enhDataUrl = `data:${it.enhMimeType};base64,${r.enhancedBase64}`;
+        it.useEnhanced = true;
+      }
+      it.enhanceNote = r.enhanceNote || '✅ AI 辨識完成';
+      it.status = 'ready';
+    } catch (e) {
+      if (String(e.message) === 'UNAUTHORIZED') throw e;
+      it.status = 'error';
+      it.enhanceNote = '⚠️ 辨識失敗：' + e.message;
+    }
+    renderAll();
+  }
+
+  async function analyzeSingleCurrent() {
+    const it = getActiveItem();
+    if (!it || busy) return;
+    busy = true;
+    renderAll();
+    try { await analyzeOne(it); showToast('✅ 辨識完成！請確認價格後即可上架'); }
+    catch {}
+    finally { busy = false; renderAll(); }
+  }
+
+  async function analyzeAllPending() {
+    if (busy) return;
+    const targets = items.filter(x => x.status === 'pending' || x.status === 'error');
+    if (!targets.length) return;
+    busy = true;
+    renderAll();
+    try {
+      for (let i = 0; i < targets.length; i++) {
+        activeId = targets[i].id;
+        showToast(`🤖 正在辨識第 ${i + 1} / ${targets.length} 張...`, 4000);
+        await analyzeOne(targets[i]);
+      }
+      showToast(`🎉 全部 ${targets.length} 張辨識完成！請確認售價後按「一鍵全部上架」`, 4000);
+    } catch {}
+    finally { busy = false; renderAll(); }
+  }
+
+  async function publishOne(it) {
+    if (!it.product.name.trim()) {
+      showToast('請先填寫商品名稱（或先按 AI 辨識）');
+      return false;
+    }
+    const useEnh = Boolean(it.useEnhanced && it.enhBase64);
+    const r = await apiPost({
+      action: 'publishMobileProduct',
+      token: authToken,
+      base64: useEnh ? it.enhBase64 : it.origBase64,
+      mimeType: useEnh ? it.enhMimeType : it.origMimeType,
+      fileName: `${it.product.code || 'prod'}.jpg`,
+      product: {
+        ...it.product,
+        price: Number(it.product.price) || 0,
+        pricing6: Number(it.product.pricing6) || Number(it.product.price) || 0
+      }
+    });
+    if (!r || !r.ok) throw new Error((r && r.error) || '上架失敗');
+    it.status = 'published';
+    it.product.code = r.code;
+    it.enhanceNote = `✅ 已上架（品號 ${r.code}）`;
+    publishedLog.unshift({ code: r.code, name: r.name, price: r.price });
+    return true;
+  }
+
+  async function publishCurrentItem() {
+    const it = getActiveItem();
+    if (!it || busy || it.status === 'published') return;
+    busy = true;
+    renderAll();
+    try {
+      const ok = await publishOne(it);
+      if (ok) {
+        showToast(`🎉 「${it.product.name}」已上架至購物網！`, 3600);
+        const next = items.find(x => x.status !== 'published');
+        if (next) activeId = next.id;
+      }
+    } catch (e) {
+      if (String(e.message) !== 'UNAUTHORIZED') showToast('❌ ' + e.message);
+    } finally {
+      busy = false;
+      renderAll();
+    }
+  }
+
+  async function publishAllReady() {
+    if (busy) return;
+    const targets = items.filter(x => x.status !== 'published' && x.product.name.trim());
+    if (!targets.length) {
+      showToast('請先按「全部 AI 辨識」或填寫品名');
+      return;
+    }
+    busy = true;
+    renderAll();
+    let okCnt = 0;
+    try {
+      for (let i = 0; i < targets.length; i++) {
+        activeId = targets[i].id;
+        renderAll();
+        showToast(`🚀 正在上架第 ${i + 1} / ${targets.length} 筆...`, 4000);
+        const ok = await publishOne(targets[i]);
+        if (ok) okCnt++;
+        renderAll();
+      }
+      showToast(`🎉 批次上架完成！共成功上架 ${okCnt} 筆商品，購物網 30 秒內自動更新`, 4500);
+    } catch (e) {
+      if (String(e.message) !== 'UNAUTHORIZED') showToast('❌ 上架中斷：' + e.message);
+    } finally {
+      busy = false;
+      renderAll();
+    }
+  }
+</script>
+</body>
+</html>

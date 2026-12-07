@@ -1,0 +1,19 @@
+{
+  "name": "禾禾園｜倉庫極速拍照上架",
+  "short_name": "禾禾園上架",
+  "description": "禾禾園國際貿易倉庫同仁專屬：手機連拍最多 10 張商品照、AI 棚拍美化、自動寫文案分類、一鍵同步上架購物網。",
+  "start_url": "./upload.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF8F5",
+  "theme_color": "#1B4332",
+  "icons": [
+    {
+      "src": "./upload-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

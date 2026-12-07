@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1B4332"/>
+      <stop offset="100%" stop-color="#0F291E"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="34" y="34" width="444" height="444" rx="84" fill="none" stroke="#F59E0B" stroke-opacity="0.35" stroke-width="6"/>
+  <circle cx="256" cy="215" r="96" fill="url(#accent)"/>
+  <path d="M214 215h84M256 173v84" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round"/>
+  <text x="256" y="405" text-anchor="middle" fill="#FFFFFF" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="82" font-weight="800" letter-spacing="4">禾禾園</text>
+</svg>
