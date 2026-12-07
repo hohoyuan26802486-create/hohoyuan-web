@@ -18,11 +18,20 @@ async function handleAdminLogin(e) {
   $('admin-login-btn').disabled = true;
   try {
     const res = await gasPost({ action: 'login', email, password });
-    if (res?.ok) { isCloudConnected = true; adminAuth = { email, password }; sessionStorage.setItem('hhy_admin_auth', JSON.stringify(adminAuth)); toggleEl('admin-auth-modal', false); openAdminStudio(pendingAdminTab); }
-    else { $('admin-login-error').textContent = res?.error || '帳密錯誤'; toggleEl('admin-login-error', true); }
+    if (res?.ok) {
+      isCloudConnected = true;
+      adminAuth = res.token ? { email, token: res.token } : { email, password };
+      sessionStorage.setItem('hhy_admin_auth', JSON.stringify(adminAuth));
+      $('admin-login-passcode').value = '';
+      toggleEl('admin-auth-modal', false);
+      openAdminStudio(pendingAdminTab);
+    } else {
+      $('admin-login-error').textContent = res?.error || '帳密錯誤';
+      toggleEl('admin-login-error', true);
+    }
   } catch {
-    if (email === 'admin@hohoyuan.com' && password === 'hohoyuan888') { adminAuth = { email, password }; toggleEl('admin-auth-modal', false); openAdminStudio(pendingAdminTab); }
-    else { $('admin-login-error').textContent = '連線失敗'; toggleEl('admin-login-error', true); }
+    $('admin-login-error').textContent = '雲端驗證連線失敗，請稍後再試';
+    toggleEl('admin-login-error', true);
   } finally { $('admin-login-btn').disabled = false; }
 }
 
@@ -237,5 +246,5 @@ async function saveCompanySettings() {
   }
 }
 async function updateOrderStatus(orderId, status) { const o = ordersDB.find(x => x.orderId === orderId); if (o) o.status = status; if (isCloudConnected) await gasPost({ action: 'updateOrderStatus', auth: adminAuth, orderId, status }); showToast('狀態已更新'); }
-async function saveAdminAccount() { const email = $('new-adm-email').value.trim(), password = $('new-adm-pass').value.trim(); if (!email.includes('@') || password.length < 6) return showToast('格式不符'); await gasPost({ action: 'saveAdmin', auth: adminAuth, data: { email, password, role: 'admin', active: true } }); showToast('已儲存管理員'); refreshAdminData(); }
-function exportCsv(name, rows) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = name; a.click(); }
+async function saveAdminAccount() { const email = $('new-adm-email').value.trim(), password = $('new-adm-pass').value.trim(); if (!email.includes('@') || password.length < 8) return showToast('請輸入有效 Email 與至少 8 碼密碼'); const r = await gasPost({ action: 'saveAdmin', auth: adminAuth, data: { email, password, role: 'admin', active: true } }); if (r?.ok === false) return showToast(r.error || '儲存失敗'); $('new-adm-pass').value = ''; showToast('已儲存管理員'); refreshAdminData(); }
+function exportCsv(name, rows) { const safeCell = v => { const s = String(v ?? ''); return /^[=+\-@]/.test(s) ? `'${s}` : s; }; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.map(v => `"${safeCell(v).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = name; a.click(); }

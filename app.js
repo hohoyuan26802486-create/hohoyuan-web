@@ -26,7 +26,7 @@ const DEFAULT_SETTINGS = {
 // 共用工具與狀態
 const $ = id => document.getElementById(id);
 const toggleEl = (id, show) => $(id)?.classList.toggle('hidden', show === undefined ? undefined : !show);
-const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const toBool = (v, d = false) => v === undefined || v === '' || v === null ? d : typeof v === 'boolean' ? v : String(v).toLowerCase() === 'true';
 const calcPrice = p6 => (Number(p6) || 0) > 0 ? Math.ceil(Number(p6) * 1.25) : 0;
 const showToast = msg => { const el = $('toast-banner'); if (!el) return; el.textContent = msg; el.classList.remove('hidden'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3200); };
@@ -45,7 +45,7 @@ let bannersDB = Array.isArray(cachedBanners) && cachedBanners.length
   ? cachedBanners
   : JSON.parse(JSON.stringify(DEFAULT_BANNERS));
 let settingsDB = { ...DEFAULT_SETTINGS, ...(cachedSettings && typeof cachedSettings === 'object' ? cachedSettings : {}) };
-let ordersDB = [], membersDB = [], adminsDB = [{ email: 'admin@hohoyuan.com', role: 'superadmin', active: true }];
+let ordersDB = [], membersDB = [], adminsDB = [];
 let myInquiryHistory = loadJSON('hhy_my_inquiries', []);
 let currentMember = loadJSON('hhy_current_member', null);
 let lineSessionUpsold = false, activeMainCat = 'ALL', activeSubCat = 'ALL', expandedCats = new Set(['中西點料理專區']);
@@ -343,9 +343,17 @@ function openMemberModal() {
 async function submitMemberLogin(e) {
   e.preventDefault();
   const acc = $('mem-login-account').value.trim(), comp = $('mem-login-company').value.trim();
-  let m = membersDB.find(x => x.phone === acc || (x.email && x.email.toLowerCase() === acc.toLowerCase()) || (comp && x.companyName === comp));
-  if (!m && isCloudConnected) { try { const r = await gasGet('init'); if (Array.isArray(r.members)) { membersDB = r.members; m = membersDB.find(x => x.phone === acc || (x.email && x.email.toLowerCase() === acc.toLowerCase())); } } catch {} }
-  if (m) { setMember(m); toggleEl('member-modal', false); } else { $('mem-login-error').textContent = '查無此會員，請先註冊'; toggleEl('mem-login-error', true); }
+  let m = null;
+  if (isCloudConnected) {
+    try {
+      const loginRes = await gasPost({ action: 'memberLogin', account: acc, company: comp });
+      if (loginRes?.ok && loginRes.member) m = loginRes.member;
+    } catch {}
+  }
+  if (!m) {
+    m = membersDB.find(x => x.phone === acc || (x.email && x.email.toLowerCase() === acc.toLowerCase()));
+  }
+  if (m) { setMember(m); toggleEl('member-modal', false); } else { $('mem-login-error').textContent = '查無此會員，請先註冊或確認電話／Email'; toggleEl('mem-login-error', true); }
 }
 async function submitMemberRegister(e) {
   e.preventDefault();
