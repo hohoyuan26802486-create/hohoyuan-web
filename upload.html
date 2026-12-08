@@ -168,6 +168,27 @@
     .flag-row { display: flex; gap: 14px; flex-wrap: wrap; background: var(--bg); padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; font-size: 13px; font-weight: 700; }
     .flag-row label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; font-size: 13px; color: var(--text); }
     .flag-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--forest); }
+    .sku-box {
+      background: var(--forest-soft); border: 1.5px solid #A7F3D0; border-radius: 14px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .sku-row { display: flex; gap: 8px; align-items: stretch; }
+    .sku-row input { flex: 1; background: #FFF; font-weight: 700; letter-spacing: 0.4px; }
+    .sku-row button { flex-shrink: 0; white-space: nowrap; }
+    .sku-note { font-size: 12px; color: var(--forest); margin-top: 6px; font-weight: 600; }
+    .sku-matches { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .sku-match-btn {
+      text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid #A7F3D0;
+      background: #FFF; font-size: 12.5px; cursor: pointer; color: var(--text);
+    }
+    .sku-match-btn:active { background: #D1FAE5; }
+    .margin-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+      font-size: 12px; font-weight: 700; padding: 7px 10px; border-radius: 10px;
+      background: #F5F5F4; color: #57534E; margin: -2px 0 10px;
+    }
+    .margin-bar.ok { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+    .margin-bar.warn { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
 
     /* ===== 底部固定主操作列 ===== */
     .bottom-dock {
@@ -304,24 +325,39 @@
           </div>
         </div>
 
+        <div class="sku-box">
+          <label style="color:var(--forest);">🏷️ 鼎新品號（輸入料號按「帶入」自動抓品名、規格與最新成本）</label>
+          <div class="sku-row">
+            <input id="f_code" type="text" placeholder="輸入鼎新料號，例如 760110" oninput="syncField('code', this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();lookupCurrentSku();}" />
+            <button id="skuLookupBtn" type="button" onclick="lookupCurrentSku()" class="btn btn-forest btn-sm">🔍 帶入鼎新</button>
+          </div>
+          <div id="skuStatusNote" class="sku-note">💡 建議統一填鼎新料號，日後可每月一鍵匯入鼎新最新成本表</div>
+          <div id="skuMatchesBox" class="sku-matches hidden"></div>
+        </div>
+
         <div class="fg">
           <label>商品名稱 *</label>
-          <input id="f_name" type="text" placeholder="按「AI 辨識」自動讀取包裝品名，或手動輸入" oninput="syncField('name', this.value)" />
+          <input id="f_name" type="text" placeholder="按「帶入鼎新」或「AI 辨識」自動填入，也可手動輸入" oninput="syncField('name', this.value)" />
         </div>
 
         <div class="row-3">
           <div>
-            <label>售價（NT$）*</label>
-            <input id="f_price" type="number" inputmode="decimal" min="0" placeholder="例如 199" oninput="syncPrice(this.value)" />
+            <label>🔒 成本（僅後台）</label>
+            <input id="f_cost" type="number" inputmode="decimal" min="0" step="any" placeholder="官網不顯示" oninput="syncCost(this.value)" />
           </div>
           <div>
             <label>定價6（選填）</label>
             <input id="f_pricing6" type="number" inputmode="decimal" min="0" placeholder="自動×1.25" oninput="syncPricing6(this.value)" />
           </div>
           <div>
-            <label>單位 *</label>
-            <input id="f_unit" type="text" placeholder="罐/包/箱" oninput="syncField('unit', this.value)" />
+            <label>官網售價（NT$）*</label>
+            <input id="f_price" type="number" inputmode="decimal" min="0" placeholder="例如 199" oninput="syncPrice(this.value)" />
           </div>
+        </div>
+
+        <div id="marginBar" class="margin-bar">
+          <span>🔒 進貨成本僅存於內部「商品成本主檔」，客戶端購物網絕不顯示</span>
+          <span id="marginText"></span>
         </div>
 
         <div class="row-2">
@@ -330,8 +366,8 @@
             <input id="f_spec" type="text" placeholder="例如 240g/罐" oninput="syncField('spec', this.value)" />
           </div>
           <div>
-            <label>品號（留空自動編）</label>
-            <input id="f_code" type="text" placeholder="選填，例如 760110" oninput="syncField('code', this.value)" />
+            <label>單位 *</label>
+            <input id="f_unit" type="text" placeholder="罐/包/箱" oninput="syncField('unit', this.value)" />
           </div>
         </div>
 
@@ -564,10 +600,13 @@
           enhMimeType: 'image/jpeg',
           useEnhanced: false,
           enhanceNote: '尚未 AI 辨識（點「全部 AI 辨識」自動讀包裝寫文案）',
+          skuNote: '💡 建議統一填鼎新料號，日後可每月一鍵匯入鼎新最新成本表',
+          skuMatches: [],
+          skuLoaded: false,
           product: {
             code: '', name: '', spec: '', unit: '罐',
             mainCategory: CATEGORY_TREE[0].name, subCategory: CATEGORY_TREE[0].subs[0],
-            pricing6: '', price: '', isNew: true, isPromo: false, isClearance: false, description: ''
+            cost: '', pricing6: '', price: '', isNew: true, isPromo: false, isClearance: false, description: ''
           }
         });
         if (!activeId) activeId = id;
@@ -628,12 +667,13 @@
     }
 
     const p = it.product;
+    $('f_code').value = p.code || '';
     $('f_name').value = p.name || '';
+    $('f_cost').value = p.cost === '' || p.cost === undefined ? '' : p.cost;
     $('f_price').value = p.price === '' || p.price === 0 ? (p.price === 0 ? '0' : '') : p.price;
     $('f_pricing6').value = p.pricing6 || '';
     $('f_unit').value = p.unit || '';
     $('f_spec').value = p.spec || '';
-    $('f_code').value = p.code || '';
     $('f_mainCat').value = CATEGORY_TREE.some(c => c.name === p.mainCategory) ? p.mainCategory : CATEGORY_TREE[0].name;
     populateSubCats($('f_mainCat').value, p.subCategory);
     $('f_isNew').checked = Boolean(p.isNew);
@@ -641,9 +681,50 @@
     $('f_isClearance').checked = Boolean(p.isClearance);
     $('f_desc').value = p.description || '';
 
+    $('skuStatusNote').textContent = it.skuNote || '💡 建議統一填鼎新料號，日後可每月一鍵匯入鼎新最新成本表';
+    const mBox = $('skuMatchesBox');
+    if (Array.isArray(it.skuMatches) && it.skuMatches.length) {
+      mBox.classList.remove('hidden');
+      mBox.innerHTML = it.skuMatches.map(m =>
+        `<button type="button" class="sku-match-btn" onclick="pickSkuCandidate('${escHtml(m.code)}')">
+          <strong>${escHtml(m.code)}</strong>｜${escHtml(m.name)}（${escHtml(m.unit || '箱')}｜成本 $${Number(m.cost) || 0}）
+        </button>`
+      ).join('');
+    } else {
+      mBox.classList.add('hidden');
+      mBox.innerHTML = '';
+    }
+    updateMarginBadge();
+
+    $('skuLookupBtn').disabled = busy || it.status === 'published';
     $('singleAnalyzeBtn').disabled = busy || it.status === 'published';
     $('singlePublishBtn').disabled = busy || it.status === 'published';
     $('singlePublishBtn').textContent = it.status === 'published' ? '✅ 此筆已上架至購物網' : '🚀 確認上架這筆商品';
+  }
+
+  function updateMarginBadge() {
+    const it = getActiveItem();
+    const bar = $('marginBar');
+    const txt = $('marginText');
+    if (!it || !bar || !txt) return;
+    const cost = Number(it.product.cost) || 0;
+    const price = Number(it.product.price) || 0;
+    bar.classList.remove('ok', 'warn');
+    if (cost > 0 && price > 0) {
+      const profit = Math.round((price - cost) * 10) / 10;
+      const pct = Math.round(((price - cost) / price) * 1000) / 10;
+      if (price <= cost) {
+        bar.classList.add('warn');
+        txt.textContent = `⚠️ 售價低於成本（差 $${profit}），請確認！`;
+      } else {
+        bar.classList.add('ok');
+        txt.textContent = `📊 預估毛利 ${pct}%（+$${profit}）`;
+      }
+    } else if (cost > 0) {
+      txt.textContent = `進貨成本 $${cost}（請填入售價試算毛利）`;
+    } else {
+      txt.textContent = '';
+    }
   }
 
   function renderDoneList() {
@@ -657,7 +738,8 @@
 
   function selectItem(id) { activeId = id; renderAll(); }
   function syncField(key, val) { const it = getActiveItem(); if (it) { it.product[key] = val; updateBottomButtonsOnly(); } }
-  function syncPrice(val) { const it = getActiveItem(); if (it) { it.product.price = val === '' ? '' : Number(val); } }
+  function syncCost(val) { const it = getActiveItem(); if (it) { it.product.cost = val === '' ? '' : Number(val); updateMarginBadge(); } }
+  function syncPrice(val) { const it = getActiveItem(); if (it) { it.product.price = val === '' ? '' : Number(val); updateMarginBadge(); } }
   function syncPricing6(val) {
     const it = getActiveItem();
     if (!it) return;
@@ -667,6 +749,67 @@
       it.product.price = autoPrice;
       $('f_price').value = autoPrice;
     }
+    updateMarginBadge();
+  }
+
+  async function lookupCurrentSku(overrideCode) {
+    const it = getActiveItem();
+    if (!it || busy) return;
+    const code = String(overrideCode !== undefined ? overrideCode : (it.product.code || $('f_code').value || '')).trim();
+    if (!code) {
+      showToast('請先輸入鼎新品號（例如 760110）');
+      $('f_code').focus();
+      return;
+    }
+    busy = true;
+    it.skuNote = `🔎 正在查詢鼎新品號「${code}」...`;
+    it.skuMatches = [];
+    renderAll();
+    try {
+      const r = await apiPost({ action: 'lookupDigiwinSku', token: authToken, code });
+      if (!r || !r.ok) throw new Error((r && r.error) || '查詢失敗');
+      if (!r.found) {
+        it.skuMatches = Array.isArray(r.matches) ? r.matches : [];
+        it.skuNote = `ℹ️ ${r.message || '查無此品號，可直接輸入品名與成本後上架'}`;
+        showToast(it.skuMatches.length ? '找到相似料號，請點選帶入' : '查無此鼎新品號，可直接手動填寫');
+      } else {
+        const d = r.product || {};
+        it.product.code = d.code || code;
+        if (d.name) it.product.name = d.name;
+        if (d.spec) it.product.spec = d.spec;
+        if (d.unit) it.product.unit = d.unit;
+        if (Number(d.cost) > 0) it.product.cost = Number(d.cost);
+        if (Number(d.pricing6) > 0) it.product.pricing6 = Number(d.pricing6);
+        else if (Number(d.suggestedPricing6) > 0 && !it.product.pricing6) it.product.pricing6 = Number(d.suggestedPricing6);
+        if (Number(d.price) > 0) it.product.price = Number(d.price);
+        else if (Number(d.suggestedPrice) > 0 && !it.product.price) it.product.price = Number(d.suggestedPrice);
+        if (d.mainCategory && CATEGORY_TREE.some(c => c.name === d.mainCategory)) {
+          it.product.mainCategory = d.mainCategory;
+          const cat = CATEGORY_TREE.find(c => c.name === d.mainCategory);
+          if (d.subCategory && cat && cat.subs.includes(d.subCategory)) it.product.subCategory = d.subCategory;
+        }
+        if (d.description && !it.product.description) it.product.description = d.description;
+        it.skuLoaded = true;
+        it.skuMatches = [];
+        it.skuNote = `✅ 已從「${r.source || '鼎新系統'}」帶入：${it.product.code}｜成本 $${Number(it.product.cost) || 0}`;
+        showToast(`✅ 已自動帶入鼎新品號 ${it.product.code}！`);
+      }
+    } catch (e) {
+      if (String(e.message) !== 'UNAUTHORIZED') {
+        it.skuNote = '⚠️ 查詢失敗：' + e.message;
+        showToast('❌ 查詢失敗：' + e.message);
+      }
+    } finally {
+      busy = false;
+      renderAll();
+    }
+  }
+
+  function pickSkuCandidate(code) {
+    const it = getActiveItem();
+    if (!it) return;
+    it.product.code = code;
+    lookupCurrentSku(code);
   }
   function handleMainCatChange(val) {
     const it = getActiveItem();
@@ -719,9 +862,10 @@
 
       const aiP = r.product || {};
       it.product.code = it.product.code || aiP.code || '';
-      it.product.name = aiP.name || it.product.name;
-      it.product.spec = aiP.spec || it.product.spec;
-      it.product.unit = aiP.unit || it.product.unit || '箱';
+      // 若已透過鼎新品號帶入權威品名／規格／單位，保留鼎新資料，只補空白欄位與 AI 文案／分類／美圖！
+      it.product.name = (it.skuLoaded && it.product.name) ? it.product.name : (aiP.name || it.product.name);
+      it.product.spec = (it.skuLoaded && it.product.spec) ? it.product.spec : (aiP.spec || it.product.spec);
+      it.product.unit = (it.skuLoaded && it.product.unit) ? it.product.unit : (aiP.unit || it.product.unit || '箱');
       it.product.mainCategory = CATEGORY_TREE.some(c => c.name === aiP.mainCategory) ? aiP.mainCategory : CATEGORY_TREE[0].name;
       const cat = CATEGORY_TREE.find(c => c.name === it.product.mainCategory) || CATEGORY_TREE[0];
       it.product.subCategory = cat.subs.includes(aiP.subCategory) ? aiP.subCategory : cat.subs[0];
@@ -785,6 +929,7 @@
       fileName: `${it.product.code || 'prod'}.jpg`,
       product: {
         ...it.product,
+        cost: Number(it.product.cost) || 0,
         price: Number(it.product.price) || 0,
         pricing6: Number(it.product.pricing6) || Number(it.product.price) || 0
       }
@@ -792,8 +937,8 @@
     if (!r || !r.ok) throw new Error((r && r.error) || '上架失敗');
     it.status = 'published';
     it.product.code = r.code;
-    it.enhanceNote = `✅ 已上架（品號 ${r.code}）`;
-    publishedLog.unshift({ code: r.code, name: r.name, price: r.price });
+    it.enhanceNote = r.updatedExisting ? `✅ 已更新既有品號（${r.code}）` : `✅ 已上架（品號 ${r.code}）`;
+    publishedLog.unshift({ code: r.code, name: r.name, cost: Number(r.cost) || 0, price: r.price });
     return true;
   }
 
