@@ -189,6 +189,24 @@
     }
     .margin-bar.ok { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
     .margin-bar.warn { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    .split-box {
+      background: #FFFBEB; border: 1.5px solid #FDE68A; border-radius: 14px;
+      padding: 10px 12px; margin-bottom: 10px;
+    }
+    .split-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #92400E; margin-bottom: 7px; flex-wrap: wrap; }
+    .split-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .split-pill {
+      padding: 6px 10px; border-radius: 99px; border: 1.5px solid #F59E0B; background: #FFF;
+      color: #92400E; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .split-pill.active { background: #EA580C; color: #FFF; border-color: #EA580C; }
+    .split-custom {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: #92400E;
+    }
+    .split-custom input {
+      width: 64px; padding: 5px 8px; font-size: 13px; border-radius: 99px; text-align: center; border: 1.5px solid #F59E0B;
+    }
+    .split-note { font-size: 11.5px; color: #92400E; margin-top: 6px; }
 
     /* ===== 底部固定主操作列 ===== */
     .bottom-dock {
@@ -353,6 +371,15 @@
             <label>官網售價（NT$）*</label>
             <input id="f_price" type="number" inputmode="decimal" min="0" placeholder="例如 199" oninput="syncPrice(this.value)" />
           </div>
+        </div>
+
+        <div id="splitBox" class="split-box">
+          <div class="split-head">
+            <span>✂️ 拆賣換算（記住除數，日後月度匯入鼎新成本自動換算）</span>
+            <span id="splitOrigInfo" style="font-weight:700;">整賣（÷1）</span>
+          </div>
+          <div id="splitPills" class="split-pills"></div>
+          <div id="splitNote" class="split-note">💡 鼎新是整箱價、官網要賣單罐／單包／單斤？點一下除數即可自動換算並永久記住！</div>
         </div>
 
         <div id="marginBar" class="margin-bar">
@@ -603,8 +630,10 @@
           skuNote: '💡 建議統一填鼎新料號，日後可每月一鍵匯入鼎新最新成本表',
           skuMatches: [],
           skuLoaded: false,
+          detectedPackQty: 0,
           product: {
             code: '', name: '', spec: '', unit: '罐',
+            digiwinUnit: '', digiwinCost: '', costDivisor: 1,
             mainCategory: CATEGORY_TREE[0].name, subCategory: CATEGORY_TREE[0].subs[0],
             cost: '', pricing6: '', price: '', isNew: true, isPromo: false, isClearance: false, description: ''
           }
@@ -694,6 +723,7 @@
       mBox.classList.add('hidden');
       mBox.innerHTML = '';
     }
+    renderSplitBox();
     updateMarginBadge();
 
     $('skuLookupBtn').disabled = busy || it.status === 'published';
@@ -736,9 +766,96 @@
     ).join('');
   }
 
+  function renderSplitBox() {
+    const it = getActiveItem();
+    if (!it || !$('splitPills')) return;
+    const p = it.product;
+    const div = Number(p.costDivisor) > 0 ? Number(p.costDivisor) : 1;
+    const baseCost = Number(p.digiwinCost) > 0 ? Number(p.digiwinCost) : (Number(p.cost) > 0 ? Math.round(Number(p.cost) * div * 10) / 10 : 0);
+    const origUnit = p.digiwinUnit || p.unit || '箱';
+
+    $('splitOrigInfo').textContent = baseCost > 0
+      ? `鼎新原成本 $${baseCost}（${origUnit}）｜目前 ÷${div}`
+      : `目前換算：÷${div}`;
+
+    const presets = [1];
+    if (Number(it.detectedPackQty) > 1 && !presets.includes(Number(it.detectedPackQty))) {
+      presets.push(Number(it.detectedPackQty));
+    }
+    [4, 6, 10, 12, 24].forEach(n => { if (!presets.includes(n)) presets.push(n); });
+    if (div > 1 && !presets.includes(div)) presets.push(div);
+
+    const pillsHtml = presets.slice(0, 6).map(n => {
+      const isDetected = n > 1 && n === Number(it.detectedPackQty);
+      const label = n === 1
+        ? '整賣(÷1)'
+        : isDetected
+          ? `⭐ 依規格÷${n}`
+          : `÷${n}`;
+      return `<button type="button" class="split-pill ${div === n ? 'active' : ''}" onclick="applySplitDivisor(${n})">${label}</button>`;
+    }).join('');
+
+    $('splitPills').innerHTML = pillsHtml +
+      `<span class="split-custom">自訂÷<input id="f_divisor" type="number" inputmode="decimal" min="1" step="any" value="${div}" onchange="applySplitDivisor(this.value)" /></span>`;
+
+    $('splitNote').textContent = div > 1
+      ? `✅ 已設為拆賣（÷${div}）：上架後將記住此除數，之後匯入鼎新「${origUnit}」最新成本會自動除以 ${div} 換算！（下方成本／單位／規格仍可自由微調）`
+      : '💡 若鼎新是整箱價、官網要拆賣單罐／單包／單斤，點一下上方除數即可自動換算並永久記住！';
+  }
+
+  function applySplitDivisor(val) {
+    const it = getActiveItem();
+    if (!it) return;
+    const div = Number(val);
+    if (!div || div <= 0) return;
+    const p = it.product;
+    const prevDiv = Number(p.costDivisor) > 0 ? Number(p.costDivisor) : 1;
+    let baseCost = Number(p.digiwinCost) || 0;
+    if (baseCost <= 0 && Number(p.cost) > 0) {
+      baseCost = Math.round(Number(p.cost) * prevDiv * 10) / 10;
+      p.digiwinCost = baseCost;
+    }
+    if (!p.digiwinUnit) p.digiwinUnit = p.unit || '箱';
+
+    p.costDivisor = div;
+    if (baseCost > 0) {
+      const unitCost = Math.round((baseCost / div) * 10) / 10;
+      p.cost = unitCost;
+      const newP6 = Math.ceil(unitCost * 1.15);
+      const newPrice = Math.ceil(newP6 * 1.25);
+      p.pricing6 = newP6;
+      p.price = newPrice;
+      $('f_cost').value = unitCost;
+      $('f_pricing6').value = newP6;
+      $('f_price').value = newPrice;
+      showToast(div > 1 ? `✂️ 已拆賣換算 ÷${div}：單入成本 $${unitCost}（已重算建議售價）` : `📦 已切回整賣（÷1）：成本 $${unitCost}`);
+    }
+    // 拆賣時若原單位是「箱」，自動提示改為單入單位
+    if (div > 1 && p.unit === '箱') {
+      const m = String(p.spec || p.name || '').match(/(罐|瓶|包|盒|袋|桶|斤|公斤|條|支|張)/);
+      if (m && m[1]) {
+        p.unit = m[1];
+        $('f_unit').value = m[1];
+      }
+    } else if (div === 1 && p.digiwinUnit) {
+      p.unit = p.digiwinUnit;
+      $('f_unit').value = p.digiwinUnit;
+    }
+    renderSplitBox();
+    updateMarginBadge();
+  }
+
   function selectItem(id) { activeId = id; renderAll(); }
   function syncField(key, val) { const it = getActiveItem(); if (it) { it.product[key] = val; updateBottomButtonsOnly(); } }
-  function syncCost(val) { const it = getActiveItem(); if (it) { it.product.cost = val === '' ? '' : Number(val); updateMarginBadge(); } }
+  function syncCost(val) {
+    const it = getActiveItem();
+    if (!it) return;
+    it.product.cost = val === '' ? '' : Number(val);
+    const div = Number(it.product.costDivisor) > 0 ? Number(it.product.costDivisor) : 1;
+    if (div === 1 && Number(val) > 0) it.product.digiwinCost = Number(val);
+    renderSplitBox();
+    updateMarginBadge();
+  }
   function syncPrice(val) { const it = getActiveItem(); if (it) { it.product.price = val === '' ? '' : Number(val); updateMarginBadge(); } }
   function syncPricing6(val) {
     const it = getActiveItem();
@@ -778,6 +895,10 @@
         if (d.name) it.product.name = d.name;
         if (d.spec) it.product.spec = d.spec;
         if (d.unit) it.product.unit = d.unit;
+        it.product.digiwinUnit = d.digiwinUnit || d.unit || it.product.unit || '箱';
+        if (Number(d.digiwinCost) > 0) it.product.digiwinCost = Number(d.digiwinCost);
+        it.product.costDivisor = Number(d.costDivisor) > 0 ? Number(d.costDivisor) : 1;
+        it.detectedPackQty = Number(d.detectedPackQty) || 0;
         if (Number(d.cost) > 0) it.product.cost = Number(d.cost);
         if (Number(d.pricing6) > 0) it.product.pricing6 = Number(d.pricing6);
         else if (Number(d.suggestedPricing6) > 0 && !it.product.pricing6) it.product.pricing6 = Number(d.suggestedPricing6);
@@ -791,7 +912,8 @@
         if (d.description && !it.product.description) it.product.description = d.description;
         it.skuLoaded = true;
         it.skuMatches = [];
-        it.skuNote = `✅ 已從「${r.source || '鼎新系統'}」帶入：${it.product.code}｜成本 $${Number(it.product.cost) || 0}`;
+        const divNote = it.product.costDivisor > 1 ? `（已套用拆賣 ÷${it.product.costDivisor}）` : (it.detectedPackQty > 1 ? `｜偵測規格 ${it.detectedPackQty} 入，可點下方拆賣` : '');
+        it.skuNote = `✅ 已從「${r.source || '鼎新系統'}」帶入：${it.product.code}｜成本 $${Number(it.product.cost) || 0}${divNote}`;
         showToast(`✅ 已自動帶入鼎新品號 ${it.product.code}！`);
       }
     } catch (e) {
@@ -930,6 +1052,9 @@
       product: {
         ...it.product,
         cost: Number(it.product.cost) || 0,
+        digiwinCost: Number(it.product.digiwinCost) || 0,
+        costDivisor: Number(it.product.costDivisor) > 0 ? Number(it.product.costDivisor) : 1,
+        digiwinUnit: it.product.digiwinUnit || it.product.unit || '箱',
         price: Number(it.product.price) || 0,
         pricing6: Number(it.product.pricing6) || Number(it.product.price) || 0
       }
