@@ -337,7 +337,9 @@
 
         <div class="img-toggle-bar">
           <span id="enhanceStatusText" style="font-weight:700;color:var(--forest);">尚未 AI 辨識</span>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="rotateCurrentUploadPhoto(-90)" class="btn btn-soft btn-sm" title="向左轉 90 度">↺ 左轉</button>
+            <button type="button" onclick="rotateCurrentUploadPhoto(90)" class="btn btn-soft btn-sm" title="向右轉 90 度">↻ 右轉</button>
             <button id="toggleImgBtn" type="button" onclick="toggleOriginalVsEnhanced()" class="btn btn-soft btn-sm hidden">🔄 切換原圖／美化圖</button>
             <button id="singleAnalyzeBtn" type="button" onclick="analyzeSingleCurrent()" class="btn btn-forest btn-sm">🤖 AI 辨識這張</button>
           </div>
@@ -597,6 +599,59 @@
       };
       reader.readAsDataURL(file);
     });
+  }
+
+  function rotateDataUrlSquare(dataUrl, deg) {
+    const normDeg = ((Number(deg) || 0) % 360 + 360) % 360;
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const size = 800;
+        const cv = document.createElement('canvas');
+        cv.width = size;
+        cv.height = size;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, size, size);
+        const swap = normDeg === 90 || normDeg === 270;
+        const effW = swap ? img.height : img.width;
+        const effH = swap ? img.width : img.height;
+        const ratio = Math.min(size / effW, size / effH);
+        ctx.save();
+        ctx.translate(size / 2, size / 2);
+        ctx.rotate((normDeg * Math.PI) / 180);
+        ctx.drawImage(img, -(img.width * ratio) / 2, -(img.height * ratio) / 2, img.width * ratio, img.height * ratio);
+        ctx.restore();
+        const out = cv.toDataURL('image/jpeg', 0.86);
+        resolve({ dataUrl: out, base64: out.split(',')[1], mimeType: 'image/jpeg' });
+      };
+      img.src = dataUrl;
+    });
+  }
+
+  async function rotateCurrentUploadPhoto(deg) {
+    const it = getActiveItem();
+    if (!it || busy) return;
+    const isEnh = Boolean(it.useEnhanced && it.enhDataUrl);
+    const src = isEnh ? it.enhDataUrl : it.origDataUrl;
+    if (!src) return;
+    try {
+      const rot = await rotateDataUrlSquare(src, deg);
+      if (isEnh) {
+        it.enhDataUrl = rot.dataUrl;
+        it.enhBase64 = rot.base64;
+        it.enhMimeType = rot.mimeType;
+      } else {
+        it.origDataUrl = rot.dataUrl;
+        it.origBase64 = rot.base64;
+        it.origMimeType = rot.mimeType;
+      }
+      renderAll();
+      showToast(deg > 0 ? '↻ 已向右旋轉 90°' : '↺ 已向左旋轉 90°');
+    } catch {
+      showToast('照片旋轉失敗，請重試');
+    }
   }
 
   async function handleFilesSelected(input) {

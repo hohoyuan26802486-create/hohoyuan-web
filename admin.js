@@ -1,5 +1,40 @@
 let adminAuth = (() => { try { return JSON.parse(sessionStorage.getItem('hhy_admin_auth')); } catch { return null; } })();
 let activeAdminTab = 'products', pendingAdminTab = 'products', adminProdSearch = '';
+// 🔒 進貨成本僅存於登入後之記憶體變數，絕不寫入 localStorage 或公開快取，登出即清除
+let adminCostsMap = {};
+let peImgRotation = 0;
+
+const pandaPost = async body => (await fetch(PANDA_CHAT_API_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+  body: JSON.stringify(body),
+  redirect: 'follow'
+})).json();
+
+function getAdminCostEntry(code) {
+  const k = String(code || '').trim();
+  if (!k) return null;
+  if (adminCostsMap[k]) return adminCostsMap[k];
+  const norm = k.toUpperCase().replace(/\s+/g, '');
+  const stripped = norm.replace(/^HHY[-_]?/, '');
+  for (const key of Object.keys(adminCostsMap)) {
+    const kn = key.toUpperCase().replace(/\s+/g, '');
+    if (kn === norm || kn === stripped || kn.replace(/^HHY[-_]?/, '') === stripped) return adminCostsMap[key];
+  }
+  return null;
+}
+
+function formatMarginBadgeHtml(cost, price) {
+  const c = Number(cost) || 0, p = Number(price) || 0;
+  if (c <= 0 || p <= 0) return '<span class="text-neutral-400">-</span>';
+  const profit = Math.round((p - c) * 10) / 10;
+  const pct = Math.round(((p - c) / p) * 1000) / 10;
+  if (p <= c) {
+    return `<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-bold whitespace-nowrap">⚠️ 虧 $${profit}</span>`;
+  }
+  const cls = pct < 15 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700';
+  return `<span class="px-1.5 py-0.5 rounded ${cls} font-bold whitespace-nowrap">+$${profit} (${pct}%)</span>`;
+}
 
 const ADMIN_TABS = [
   ['products', '商品管理'], ['banners', '主視覺與DM'], ['imageSpecs', '圖片規格'],
@@ -43,7 +78,18 @@ async function openAdminStudio(tab = 'products') {
   await refreshAdminData();
 }
 
-function lockAndSignOutAdmin() { adminAuth = null; sessionStorage.removeItem('hhy_admin_auth'); toggleEl('admin-studio-modal', false); showToast('已登出後台'); }
+function lockAndSignOutAdmin() { adminAuth = null; adminCostsMap = {}; peImgRotation = 0; sessionStorage.removeItem('hhy_admin_auth'); toggleEl('admin-studio-modal', false); showToast('已登出後台'); }
+
+async function refreshAdminCosts() {
+  if (!adminAuth || !productsDB.length) return;
+  try {
+    const r = await pandaPost({ action: 'getAdminProductCosts', auth: adminAuth, codes: productsDB.map(p => p.code) });
+    if (r?.ok && r.costs && typeof r.costs === 'object') {
+      adminCostsMap = r.costs;
+      if (activeAdminTab === 'products') renderActiveAdminTab();
+    }
+  } catch {}
+}
 
 async function refreshAdminData() {
   if (!adminAuth) return;
@@ -56,6 +102,7 @@ async function refreshAdminData() {
       if (res.settings) applySettingsFromMap(res.settings);
       ordersDB = res.orders || []; membersDB = res.members || []; if (res.admins?.length) adminsDB = res.admins;
       renderCompanyInfo(); renderHero(); renderDmRow(); renderCatalog(); renderCart(); renderActiveAdminTab();
+      await refreshAdminCosts();
     }
   } catch {}
 }
@@ -79,19 +126,35 @@ function renderActiveAdminTab() {
         </div>
         <input value="${esc(adminProdSearch)}" oninput="adminProdSearch=this.value;renderActiveAdminTab()" placeholder="搜尋料號、品名..." class="px-3 py-1.5 rounded-xl border w-56"/>
       </div>
-      <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-left"><thead class="bg-brand-cream border-b"><tr><th class="p-3">圖</th><th class="p-3">料號</th><th class="p-3">品名</th><th class="p-3">售價</th><th class="p-3 text-right">操作</th></tr></thead><tbody class="divide-y">
-        ${rows.map(p => `<tr><td class="p-2"><div class="w-9 h-9 rounded border flex items-center justify-center overflow-hidden">${p.imageUrl ? `<img src="${esc(p.imageUrl)}" class="w-full h-full object-contain"/>` : '-'}</div></td><td class="p-2 font-mono font-bold">${esc(p.code)}</td><td class="p-2 font-bold">${esc(p.name)}<div class="text-[10px] text-neutral-400">${esc(p.spec)}</div></td><td class="p-2 font-bold text-brand-orange">${p.price > 0 ? `$${p.price}` : '洽詢'}</td><td class="p-2 text-right space-x-1"><button onclick="openProductEditor('${esc(p.code)}')" class="px-2.5 py-1 rounded bg-brand-ink text-white">編輯</button><button onclick="deleteProduct('${esc(p.code)}')" class="px-2.5 py-1 rounded bg-red-50 text-red-700">刪除</button></td></tr>`).join('')}
+      <div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-left"><thead class="bg-brand-cream border-b"><tr><th class="p-3">圖</th><th class="p-3">料號</th><th class="p-3">品名</th><th class="p-3 text-amber-900">🔒 成本（僅後台）</th><th class="p-3">售價（直接改價）</th><th class="p-3">毛利</th><th class="p-3 text-right">操作</th></tr></thead><tbody class="divide-y">
+        ${rows.map(p => {
+          const ce = getAdminCostEntry(p.code);
+          const costVal = Number(ce?.cost) || 0;
+          const costSub = ce && ce.costDivisor > 1 ? `<div class="text-[10px] text-neutral-400">原 $${ce.digiwinCost} ÷${ce.costDivisor}</div>` : '';
+          return `<tr>
+            <td class="p-2"><div data-code="${esc(p.code)}" onclick="openProductEditor(this.dataset.code)" title="點擊編輯或調整照片轉向" class="w-10 h-10 rounded border flex items-center justify-center overflow-hidden cursor-pointer hover:border-brand-orange">${p.imageUrl ? `<img src="${esc(p.imageUrl)}" class="w-full h-full object-contain"/>` : '-'}</div></td>
+            <td class="p-2 font-mono font-bold whitespace-nowrap">${esc(p.code)}</td>
+            <td class="p-2 font-bold">${esc(p.name)}<div class="text-[10px] text-neutral-400">${esc(p.spec)} ${esc(p.unit)}</div></td>
+            <td class="p-2 font-mono font-bold text-amber-900 whitespace-nowrap">${costVal > 0 ? `$${costVal}${costSub}` : '<span class="text-neutral-400 font-normal">未建檔</span>'}</td>
+            <td class="p-2 whitespace-nowrap"><div class="inline-flex items-center gap-1"><input type="number" min="0" step="any" value="${p.price || 0}" data-code="${esc(p.code)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineProductPrice(this.dataset.code,this.value,this.nextElementSibling);}" class="w-20 px-2 py-1 rounded-lg border font-mono font-bold text-brand-orange bg-orange-50/40"/><button type="button" data-code="${esc(p.code)}" onclick="saveInlineProductPrice(this.dataset.code,this.previousElementSibling.value,this)" class="px-2 py-1 rounded-lg bg-brand-forest text-white font-bold text-[11px] hover:opacity-90">改價</button></div></td>
+            <td class="p-2 text-[11px]">${formatMarginBadgeHtml(costVal, p.price)}</td>
+            <td class="p-2 text-right whitespace-nowrap space-x-1"><button type="button" data-code="${esc(p.code)}" onclick="openProductEditor(this.dataset.code)" class="px-2.5 py-1 rounded bg-brand-ink text-white">編輯／轉圖</button><button type="button" data-code="${esc(p.code)}" onclick="deleteProduct(this.dataset.code)" class="px-2.5 py-1 rounded bg-red-50 text-red-700">刪除</button></td>
+          </tr>`;
+        }).join('')}
       </tbody></table></div></div>`;
   } else if (activeAdminTab === 'banners') {
     c.innerHTML = `<div class="space-y-4">
       <div class="bg-white p-4 rounded-2xl border flex justify-between items-center"><b class="text-sm">主視覺與促銷 DM 管理</b><button onclick="saveAllBannersToCloud()" class="px-4 py-2 rounded-xl bg-brand-forest text-white font-bold">儲存全部至雲端</button></div>
       <div class="grid md:grid-cols-3 gap-4">${bannersDB.map(b => `<div class="bg-white p-3.5 rounded-2xl border space-y-2">
-        <div class="flex justify-between font-bold"><span>${b.type === 'hero' ? '主視覺' : '促銷 DM'} (${b.id})</span><label><input type="checkbox" ${toBool(b.active, true) ? 'checked' : ''} onchange="bField('${b.id}','active',this.checked)"/> 啟用</label></div>
+        <div class="flex justify-between font-bold"><span>${b.type === 'hero' ? '主視覺' : '促銷 DM'} (${esc(b.id)})</span><label><input type="checkbox" ${toBool(b.active, true) ? 'checked' : ''} data-id="${esc(b.id)}" onchange="bField(this.dataset.id,'active',this.checked)"/> 啟用</label></div>
         <div class="aspect-video rounded-xl bg-brand-cream overflow-hidden flex items-center justify-center">${b.imageUrl ? `<img src="${esc(b.imageUrl)}" class="w-full h-full object-cover"/>` : '無圖'}</div>
-        <label class="block text-center py-1.5 rounded-xl bg-brand-forest text-white font-bold cursor-pointer">上傳壓縮<input type="file" accept="image/*" onchange="uploadBannerImg('${b.id}','${b.type}',this)" class="hidden"/></label>
-        <input value="${esc(b.title)}" oninput="bField('${b.id}','title',this.value)" placeholder="標題" class="w-full px-2 py-1 rounded border font-bold"/>
-        <input value="${esc(b.subtitle)}" oninput="bField('${b.id}','subtitle',this.value)" placeholder="副標" class="w-full px-2 py-1 rounded border"/>
-        <input value="${esc(b.badge)}" oninput="bField('${b.id}','badge',this.value)" placeholder="標籤" class="w-full px-2 py-1 rounded border"/>
+        <div class="flex gap-1.5">
+          <label class="flex-1 text-center py-1.5 rounded-xl bg-brand-forest text-white font-bold cursor-pointer">上傳壓縮<input type="file" accept="image/*" data-id="${esc(b.id)}" data-type="${esc(b.type)}" onchange="uploadBannerImg(this.dataset.id,this.dataset.type,this)" class="hidden"/></label>
+          ${b.imageUrl ? `<button type="button" data-id="${esc(b.id)}" data-type="${esc(b.type)}" onclick="rotateBannerImg(this.dataset.id,this.dataset.type,-90,this)" class="px-2.5 py-1.5 rounded-xl bg-brand-cream border font-bold" title="左轉 90°">↺</button><button type="button" data-id="${esc(b.id)}" data-type="${esc(b.type)}" onclick="rotateBannerImg(this.dataset.id,this.dataset.type,90,this)" class="px-2.5 py-1.5 rounded-xl bg-brand-cream border font-bold" title="右轉 90°">↻</button>` : ''}
+        </div>
+        <input value="${esc(b.title)}" data-id="${esc(b.id)}" oninput="bField(this.dataset.id,'title',this.value)" placeholder="標題" class="w-full px-2 py-1 rounded border font-bold"/>
+        <input value="${esc(b.subtitle)}" data-id="${esc(b.id)}" oninput="bField(this.dataset.id,'subtitle',this.value)" placeholder="副標" class="w-full px-2 py-1 rounded border"/>
+        <input value="${esc(b.badge)}" data-id="${esc(b.id)}" oninput="bField(this.dataset.id,'badge',this.value)" placeholder="標籤" class="w-full px-2 py-1 rounded border"/>
       </div>`).join('')}</div></div>`;
   } else if (activeAdminTab === 'imageSpecs') {
     c.innerHTML = `<div class="bg-white p-5 rounded-2xl border space-y-4">
@@ -156,37 +219,222 @@ function compressImg(file, type) {
   });
 }
 
-async function uploadImgToDrive(file, type, prefix) {
-  const b64 = await compressImg(file, type);
+// 圖片旋轉與雲端上傳（支援本地新圖與 Google Drive 舊圖永久轉正）
+function rotateImageDataUrl(dataUrl, deg, type = 'product') {
+  const normDeg = ((Number(deg) || 0) % 360 + 360) % 360;
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onerror = rej;
+    img.onload = () => {
+      const swap = normDeg === 90 || normDeg === 270;
+      const effW = swap ? img.height : img.width;
+      const effH = swap ? img.width : img.height;
+      const w = type === 'hero' ? settingsDB.imgHeroWidth : type === 'dm' ? settingsDB.imgDmWidth : settingsDB.imgProductWidth;
+      const h = type === 'hero' ? settingsDB.imgHeroHeight : type === 'dm' ? settingsDB.imgDmHeight : settingsDB.imgProductHeight;
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#FFF';
+      ctx.fillRect(0, 0, w, h);
+      const ratio = type === 'product' ? Math.min(w / effW, h / effH) : Math.max(w / effW, h / effH);
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate((normDeg * Math.PI) / 180);
+      ctx.drawImage(img, -(img.width * ratio) / 2, -(img.height * ratio) / 2, img.width * ratio, img.height * ratio);
+      ctx.restore();
+      res(cv.toDataURL('image/jpeg', settingsDB.imgQuality || 0.85));
+    };
+    img.src = dataUrl;
+  });
+}
+
+async function loadEditableImageDataUrl(imgUrl) {
+  const u = String(imgUrl || '').trim();
+  if (!u) throw new Error('尚未設定商品圖片');
+  if (u.startsWith('data:image/')) return u;
+  if (!adminAuth) throw new Error('請先登入後台');
+  const r = await pandaPost({ action: 'getAdminDriveImage', auth: adminAuth, url: u });
+  if (!r?.ok || !r.dataUrl) throw new Error(r?.error || '無法讀取雲端圖片，請重新上傳後再轉向');
+  return r.dataUrl;
+}
+
+async function uploadDataUrlToDrive(b64, prefix) {
   if (isCloudConnected && adminAuth) {
-    try { const r = await gasPost({ action: 'uploadImage', auth: adminAuth, base64: b64, fileName: `${prefix}_${Date.now()}.jpg`, mimeType: 'image/jpeg' }); if (r?.ok && r.url) return r.url; } catch {}
+    try {
+      const r = await gasPost({ action: 'uploadImage', auth: adminAuth, base64: b64, fileName: `${prefix}_${Date.now()}.jpg`, mimeType: 'image/jpeg' });
+      if (r?.ok && r.url) return r.url;
+    } catch {}
+    try {
+      const r2 = await pandaPost({ action: 'uploadAdminRotatedImage', auth: adminAuth, base64: b64, fileName: prefix });
+      if (r2?.ok && r2.url) return r2.url;
+    } catch {}
   }
   return b64;
+}
+
+async function uploadImgToDrive(file, type, prefix) {
+  const b64 = await compressImg(file, type);
+  return await uploadDataUrlToDrive(b64, prefix);
 }
 
 // 後台 CRUD 操作
 function openProductEditor(code) {
   $('pe-main-cat').innerHTML = CATEGORY_TREE.map(c => `<option>${c.name}</option>`).join('');
   const p = code ? productsDB.find(x => x.code === code) : null;
+  const ce = p ? getAdminCostEntry(p.code) : null;
   $('pe-title').textContent = p ? `編輯商品 (${p.code})` : '新增商品';
   $('pe-code').value = p?.code || ''; $('pe-unit').value = p?.unit || '箱'; $('pe-name').value = p?.name || ''; $('pe-spec').value = p?.spec || '';
   $('pe-desc').value = p?.description || ''; $('pe-main-cat').value = p?.mainCategory || CATEGORY_TREE[0].name; syncPeSubCats();
   if (p) $('pe-sub-cat').value = p.subCategory;
+  if ($('pe-cost')) $('pe-cost').value = ce && ce.cost > 0 ? ce.cost : '';
   $('pe-pricing6').value = p?.pricing6 || 0; $('pe-display-price').value = p?.price || 0;
   $('pe-is-promo').checked = Boolean(p?.isPromo); $('pe-is-new').checked = Boolean(p?.isNew); $('pe-is-clearance').checked = Boolean(p?.isClearance);
-  $('pe-img-url').value = p?.imageUrl || ''; renderPeImgPreview(p?.imageUrl || ''); toggleEl('product-editor-modal', true);
+  peImgRotation = 0;
+  $('pe-img-url').value = p?.imageUrl || '';
+  renderPeImgPreview(p?.imageUrl || '');
+  updatePeRotateUi();
+  updatePeMarginPreview();
+  toggleEl('product-editor-modal', true);
 }
 function syncPeSubCats() { const c = CATEGORY_TREE.find(x => x.name === $('pe-main-cat').value) || CATEGORY_TREE[0]; $('pe-sub-cat').innerHTML = c.subs.map(s => `<option>${s}</option>`).join(''); }
-function updatePePricePreview() { $('pe-display-price').value = calcPrice($('pe-pricing6').value); }
-function renderPeImgPreview(u) { $('pe-img-preview').innerHTML = u ? `<img src="${esc(u)}" class="w-full h-full object-contain"/>` : '-'; }
-async function handleProductPhotoUpload(inp) { if (!inp.files[0]) return; showToast('壓縮上傳中...'); const u = await uploadImgToDrive(inp.files[0], 'product', $('pe-code').value || 'item'); $('pe-img-url').value = u; renderPeImgPreview(u); showToast('照片上傳完成'); }
+function updatePePricePreview() { $('pe-display-price').value = calcPrice($('pe-pricing6').value); updatePeMarginPreview(); }
+function applyCostMarkup(mult) {
+  const cost = Number($('pe-cost')?.value) || 0;
+  if (cost <= 0) return showToast('請先填入成本金額');
+  $('pe-display-price').value = Math.ceil(cost * mult);
+  updatePeMarginPreview();
+}
+function updatePeMarginPreview() {
+  const txt = $('pe-margin-text');
+  const bar = $('pe-margin-bar');
+  if (!txt || !bar) return;
+  const cost = Number($('pe-cost')?.value) || 0;
+  const price = Number($('pe-display-price')?.value) || 0;
+  bar.classList.remove('bg-red-50', 'border-red-300', 'bg-emerald-50', 'border-emerald-200', 'bg-amber-50', 'border-amber-200');
+  if (cost > 0 && price > 0) {
+    const profit = Math.round((price - cost) * 10) / 10;
+    const pct = Math.round(((price - cost) / price) * 1000) / 10;
+    if (price <= cost) {
+      bar.classList.add('bg-red-50', 'border-red-300');
+      txt.className = 'font-bold text-red-700';
+      txt.textContent = `⚠️ 注意：售價低於成本（差 $${profit}），請調高售價！`;
+    } else {
+      bar.classList.add('bg-emerald-50', 'border-emerald-200');
+      txt.className = 'font-bold text-emerald-800';
+      txt.textContent = `✅ 預估毛利 $${profit}（毛利率 ${pct}%）｜成本僅後台可見`;
+    }
+  } else if (cost > 0) {
+    bar.classList.add('bg-amber-50', 'border-amber-200');
+    txt.className = 'font-bold text-amber-900';
+    txt.textContent = `🔒 進貨成本 $${cost}（填入售價或點右側速算立即試算毛利）`;
+  } else {
+    bar.classList.add('bg-amber-50', 'border-amber-200');
+    txt.className = 'font-bold text-amber-900';
+    txt.textContent = '🔒 進貨成本僅後台顯示，前台購物網絕不曝光';
+  }
+}
+function resetPeImgRotation() { peImgRotation = 0; updatePeRotateUi(); }
+function updatePeRotateUi() {
+  const badge = $('pe-rotate-badge');
+  const btn = $('pe-apply-rotate-btn');
+  if (badge) {
+    badge.classList.toggle('hidden', peImgRotation === 0);
+    if (peImgRotation !== 0) badge.textContent = `目前預覽旋轉 ${peImgRotation}°（按「套用轉向」或「儲存至雲端」即永久轉正）`;
+  }
+  if (btn) btn.classList.toggle('hidden', peImgRotation === 0);
+}
+function rotatePePreview(delta) {
+  const u = ($('pe-img-url')?.value || '').trim();
+  if (!u) return showToast('尚未設定商品圖片');
+  peImgRotation = ((peImgRotation + delta) % 360 + 360) % 360;
+  renderPeImgPreview(u);
+  updatePeRotateUi();
+}
+function renderPeImgPreview(u) {
+  const rotStyle = peImgRotation ? ` style="transform:rotate(${peImgRotation}deg);transition:transform .2s;"` : '';
+  $('pe-img-preview').innerHTML = u ? `<img src="${esc(u)}"${rotStyle} class="w-full h-full object-contain"/>` : '-';
+}
+async function applyPeImgRotation(silent = false) {
+  if (peImgRotation === 0) return true;
+  const curUrl = ($('pe-img-url')?.value || '').trim();
+  if (!curUrl) return false;
+  const btn = $('pe-apply-rotate-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '轉向處理中...'; }
+  try {
+    if (!silent) showToast('正在轉正照片並更新雲端...');
+    const srcDataUrl = await loadEditableImageDataUrl(curUrl);
+    const rotatedB64 = await rotateImageDataUrl(srcDataUrl, peImgRotation, 'product');
+    const newUrl = await uploadDataUrlToDrive(rotatedB64, $('pe-code').value || 'item');
+    $('pe-img-url').value = newUrl;
+    peImgRotation = 0;
+    renderPeImgPreview(newUrl);
+    updatePeRotateUi();
+    if (!silent) showToast('✅ 照片方向已永久轉正！記得按「儲存至雲端」');
+    return true;
+  } catch (err) {
+    showToast('照片轉向失敗：' + (err?.message || '請重新上傳照片後再試'));
+    return false;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✅ 套用轉向'; }
+  }
+}
+async function handleProductPhotoUpload(inp) {
+  if (!inp.files[0]) return;
+  showToast('壓縮上傳中...');
+  peImgRotation = 0;
+  const u = await uploadImgToDrive(inp.files[0], 'product', $('pe-code').value || 'item');
+  $('pe-img-url').value = u;
+  renderPeImgPreview(u);
+  updatePeRotateUi();
+  showToast('照片上傳完成（若方向有誤可直接點旋轉調整）');
+}
+async function saveInlineProductPrice(code, rawPrice, btn) {
+  const p = productsDB.find(x => x.code === code);
+  if (!p) return;
+  const newPrice = Math.max(0, Number(rawPrice) || 0);
+  const oldPrice = p.price;
+  p.price = newPrice;
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  try {
+    if (isCloudConnected) {
+      await gasPost({ action: 'saveProduct', auth: adminAuth, data: p });
+      const ce = getAdminCostEntry(p.code);
+      if (ce && ce.cost > 0) {
+        pandaPost({ action: 'saveAdminProductCost', auth: adminAuth, code: p.code, name: p.name, spec: p.spec, unit: p.unit, cost: ce.cost, costDivisor: ce.costDivisor, pricing6: p.pricing6, price: newPrice }).catch(() => {});
+      }
+    }
+    saveJSON('hhy_cache_products', productsDB);
+    renderCatalog();
+    renderActiveAdminTab();
+    showToast(`✅ ${p.name} 售價已更新為 $${newPrice}`);
+  } catch {
+    p.price = oldPrice;
+    showToast('更新售價失敗，請稍後再試');
+    if (btn) { btn.disabled = false; btn.textContent = '改價'; }
+  }
+}
 async function saveProductFromEditor(e) {
   e.preventDefault();
+  if (peImgRotation !== 0) {
+    const ok = await applyPeImgRotation(true);
+    if (!ok) return;
+  }
   const item = normalizeProduct({ code: $('pe-code').value, name: $('pe-name').value, unit: $('pe-unit').value, spec: $('pe-spec').value, description: $('pe-desc').value, mainCategory: $('pe-main-cat').value, subCategory: $('pe-sub-cat').value, pricing6: $('pe-pricing6').value, price: $('pe-display-price').value, isPromo: $('pe-is-promo').checked, isNew: $('pe-is-new').checked, isClearance: $('pe-is-clearance').checked, imageUrl: $('pe-img-url').value, published: true });
   if (!item) return showToast('料號或品名無效');
+  const editedCost = Math.max(0, Number($('pe-cost')?.value) || 0);
   const idx = productsDB.findIndex(x => x.code === item.code); if (idx >= 0) productsDB[idx] = item; else productsDB.unshift(item);
+  if (editedCost > 0) {
+    const prevCe = getAdminCostEntry(item.code);
+    adminCostsMap[item.code] = { cost: editedCost, digiwinCost: prevCe?.digiwinCost || editedCost, costDivisor: prevCe?.costDivisor || 1, digiwinUnit: prevCe?.digiwinUnit || item.unit, source: '官網後台手動維護' };
+  }
   toggleEl('product-editor-modal', false); renderCatalog(); renderActiveAdminTab();
-  if (isCloudConnected) { await gasPost({ action: 'saveProduct', auth: adminAuth, data: item }); showToast('已儲存至試算表'); }
+  if (isCloudConnected) {
+    await gasPost({ action: 'saveProduct', auth: adminAuth, data: item });
+    if (editedCost > 0) {
+      await pandaPost({ action: 'saveAdminProductCost', auth: adminAuth, code: item.code, name: item.name, spec: item.spec, unit: item.unit, cost: editedCost, pricing6: item.pricing6, price: item.price }).catch(() => {});
+    }
+    showToast('已儲存至試算表（含成本與圖片設定）');
+  }
 }
 async function deleteProduct(code) { productsDB = productsDB.filter(x => x.code !== code); renderCatalog(); renderActiveAdminTab(); if (isCloudConnected) await gasPost({ action: 'deleteProduct', auth: adminAuth, code }); showToast('已刪除'); }
 async function pushAllProductsToSheet() { const r = await gasPost({ action: 'batchImportProducts', auth: adminAuth, items: productsDB }); if (r?.ok) showToast(`已同步 ${r.importedCount} 筆商品`); }
@@ -201,6 +449,21 @@ function handleCsvImport(inp) {
 }
 function bField(id, k, v) { const b = bannersDB.find(x => x.id === id); if (b) b[k] = v; }
 async function uploadBannerImg(id, type, inp) { if (!inp.files[0]) return; showToast('壓縮上傳中...'); bField(id, 'imageUrl', await uploadImgToDrive(inp.files[0], type, id)); renderHero(); renderDmRow(); renderActiveAdminTab(); showToast('已更新預覽'); }
+async function rotateBannerImg(id, type, deg, btn) {
+  const b = bannersDB.find(x => x.id === id);
+  if (!b || !b.imageUrl) return;
+  if (btn) btn.disabled = true;
+  try {
+    showToast('圖片轉向處理中...');
+    const srcDataUrl = await loadEditableImageDataUrl(b.imageUrl);
+    const rotatedB64 = await rotateImageDataUrl(srcDataUrl, deg, type);
+    b.imageUrl = await uploadDataUrlToDrive(rotatedB64, id);
+    renderHero(); renderDmRow(); renderActiveAdminTab();
+    showToast('✅ 圖片已轉向！記得按「儲存全部至雲端」');
+  } catch (err) {
+    showToast('轉向失敗：' + (err?.message || '請重新上傳後再試'));
+  } finally { if (btn) btn.disabled = false; }
+}
 async function saveAllBannersToCloud() { renderHero(); renderDmRow(); if (isCloudConnected) await gasPost({ action: 'saveBanners', auth: adminAuth, banners: bannersDB }); showToast('已儲存主視覺與 DM'); }
 async function saveImageSpecs() {
   settingsDB.imgProductWidth = settingsDB.imgProductHeight = Number($('spec-pw').value) || 600;
