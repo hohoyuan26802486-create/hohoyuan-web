@@ -394,23 +394,39 @@ async function saveInlineProductPrice(code, rawPrice, btn) {
   const newPrice = Math.max(0, Number(rawPrice) || 0);
   const oldPrice = p.price;
   p.price = newPrice;
+  window.__hhyAdminSaving = true;
+  window.__hhyLastAdminSaveAt = Date.now();
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
   try {
     if (isCloudConnected) {
-      await gasPost({ action: 'saveProduct', auth: adminAuth, data: p });
+      await gasPost({ action: 'saveProduct', auth: adminAuth, data: p }).catch(() => null);
       const ce = getAdminCostEntry(p.code);
-      if (ce && ce.cost > 0) {
-        pandaPost({ action: 'saveAdminProductCost', auth: adminAuth, code: p.code, name: p.name, spec: p.spec, unit: p.unit, cost: ce.cost, costDivisor: ce.costDivisor, pricing6: p.pricing6, price: newPrice }).catch(() => {});
-      }
+      const costRes = await pandaPost({
+        action: 'saveAdminProductCost',
+        auth: adminAuth,
+        code: p.code,
+        name: p.name,
+        spec: p.spec,
+        unit: p.unit,
+        cost: Number(ce?.cost) || 0,
+        costDivisor: Number(ce?.costDivisor) || 1,
+        pricing6: p.pricing6,
+        price: newPrice,
+        syncSheetPrice: true
+      });
+      if (costRes && costRes.ok === false) throw new Error(costRes.error || '雲端儲存售價失敗');
     }
+    window.__hhyLastAdminSaveAt = Date.now();
     saveJSON('hhy_cache_products', productsDB);
     renderCatalog();
     renderActiveAdminTab();
-    showToast(`✅ ${p.name} 售價已更新為 $${newPrice}`);
-  } catch {
+    showToast(`✅ ${p.name} 售價已永久更新為 $${newPrice}`);
+  } catch (err) {
     p.price = oldPrice;
-    showToast('更新售價失敗，請稍後再試');
+    showToast('更新售價失敗：' + (err?.message || '請稍後再試'));
     if (btn) { btn.disabled = false; btn.textContent = '改價'; }
+  } finally {
+    window.__hhyAdminSaving = false;
   }
 }
 async function saveProductFromEditor(e) {
@@ -427,13 +443,36 @@ async function saveProductFromEditor(e) {
     const prevCe = getAdminCostEntry(item.code);
     adminCostsMap[item.code] = { cost: editedCost, digiwinCost: prevCe?.digiwinCost || editedCost, costDivisor: prevCe?.costDivisor || 1, digiwinUnit: prevCe?.digiwinUnit || item.unit, source: '官網後台手動維護' };
   }
+  window.__hhyAdminSaving = true;
+  window.__hhyLastAdminSaveAt = Date.now();
+  saveJSON('hhy_cache_products', productsDB);
   toggleEl('product-editor-modal', false); renderCatalog(); renderActiveAdminTab();
-  if (isCloudConnected) {
-    await gasPost({ action: 'saveProduct', auth: adminAuth, data: item });
-    if (editedCost > 0) {
-      await pandaPost({ action: 'saveAdminProductCost', auth: adminAuth, code: item.code, name: item.name, spec: item.spec, unit: item.unit, cost: editedCost, pricing6: item.pricing6, price: item.price }).catch(() => {});
+  try {
+    if (isCloudConnected) {
+      await gasPost({ action: 'saveProduct', auth: adminAuth, data: item });
+      const costRes = await pandaPost({
+        action: 'saveAdminProductCost',
+        auth: adminAuth,
+        code: item.code,
+        name: item.name,
+        spec: item.spec,
+        unit: item.unit,
+        cost: editedCost,
+        pricing6: item.pricing6,
+        price: item.price,
+        syncSheetPrice: true
+      });
+      if (costRes && costRes.ok === false) {
+        showToast('商品已儲存，售價同步提醒：' + (costRes.error || '請重新登入後台'));
+        return;
+      }
+      window.__hhyLastAdminSaveAt = Date.now();
+      showToast(`✅ 已儲存至試算表（售價 $${item.price} 已永久寫入）`);
     }
-    showToast('已儲存至試算表（含成本與圖片設定）');
+  } catch (err) {
+    showToast('雲端儲存發生異常：' + (err?.message || '請稍後再試'));
+  } finally {
+    window.__hhyAdminSaving = false;
   }
 }
 async function deleteProduct(code) { productsDB = productsDB.filter(x => x.code !== code); renderCatalog(); renderActiveAdminTab(); if (isCloudConnected) await gasPost({ action: 'deleteProduct', auth: adminAuth, code }); showToast('已刪除'); }

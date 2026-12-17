@@ -385,6 +385,7 @@ function handleLineChatSubmit(e) { e.preventDefault(); const v = $('line-chat-in
 // 背景自動同步雲端最新資料（有異動才更新畫面，不中斷操作）
 async function syncCloudData(isAuto = false) {
   if (isSyncingCloud) return;
+  if (isAuto && (window.__hhyAdminSaving || (window.__hhyLastAdminSaveAt && Date.now() - window.__hhyLastAdminSaveAt < 15000))) return;
   if (isAuto && Date.now() - lastCloudSyncAt < 5000) return;
   isSyncingCloud = true;
   try {
